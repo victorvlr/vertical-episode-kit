@@ -10,23 +10,13 @@ import {
   Coach,
   KIT_HERO,
   jointsForAction,
+  mapAction,
   poseKick,
   poseTense,
 } from "../kit2d/Character";
 import { Ball, Camera2D, FootballPitch, NightStreet, SpeedLines, Tunnel } from "../kit2d/Stage";
 import { clamp, easeOutCubic, lerp } from "../kit2d/math";
 import type { EpisodeProps } from "./Episode3D";
-
-const mapAction = (raw: string): Action => {
-  const k = raw.toLowerCase();
-  if (k.includes("run") || k.includes("jog") || k.includes("sprint")) return "run";
-  if (k.includes("walk")) return "walk";
-  if (k.includes("kick") || k.includes("shot") || k.includes("bate")) return "kick";
-  if (k.includes("celeb") || k.includes("cheer")) return "celebrate";
-  if (k.includes("fall") || k.includes("dive")) return "fall";
-  if (k.includes("point")) return "point";
-  return "idle";
-};
 
 const CutFlash: React.FC<{ frame: number }> = ({ frame }) => {
   if (frame > 8) return null;
@@ -109,6 +99,7 @@ const StadiumScene: React.FC<{
             joints={joints}
             mouth={mouth}
             smear={smear}
+            action={kickU !== undefined ? "kick" : action}
           />
           <Ball x={ballX} y={ballY} r={34} spin={spin} trail={trail} />
         </svg>
@@ -138,6 +129,7 @@ const HallwayScene: React.FC<{ action: Action; power: number; mouth: number }> =
             joints={jointsForAction(walk, tSec)}
             mouth={mouth}
             smear={0.3}
+            action={walk}
           />
         </svg>
       </Camera2D>
@@ -165,6 +157,7 @@ const StreetScene: React.FC<{ action: Action; rain: boolean; mouth: number }> = 
             joints={jointsForAction(run, tSec)}
             mouth={mouth}
             smear={0.55}
+            action={run}
           />
         </svg>
       </Camera2D>
@@ -267,7 +260,7 @@ export const Episode2D: React.FC<EpisodeProps> = ({ briefing, narracao }) => {
       })}
 
       <Titulo series={briefing.series} title={briefing.title} />
-      <Legenda words={narracao.words} y={1250} fontSize={78} />
+      <Legenda words={narracao.words} y={1250} fontSize={78} lang={briefing.lang} />
       <TelaAB
         startFrame={choiceStartFrame}
         question={briefing.choice.question ?? t(briefing.lang).whatWouldYouDo}

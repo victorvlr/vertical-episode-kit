@@ -1,31 +1,91 @@
 import React, { useMemo } from "react";
 import { AbsoluteFill, spring, useCurrentFrame, useVideoConfig } from "remotion";
-import { Lang, t } from "../i18n";
+import { Lang, t, captionRulesFor, estimateUnitWidth, fontStackFor } from "../i18n";
 import { NarrWord } from "./narracao";
+import { CAPTION_LAYOUT, TITLE_LAYOUT } from "./layout";
 
 export interface LegendaProps {
   words: NarrWord[];
   y?: number;
   fontSize?: number;
+  lang?: Lang;
 }
 
-interface CaptionBlock {
+export interface CaptionBlock {
   words: NarrWord[];
   start: number;
   end: number;
 }
 
-function buildCaptionBlocks(words: NarrWord[]): CaptionBlock[] {
+/** Stroke overflows the glyph box; padding and gap must stay larger than this. */
+export const CAPTION_STROKE_PX = 5;
+export const CAPTION_PAD_X_RATIO = 0.22; // * fontSize; 0.22*78 ≈ 17px > 5px stroke
+export const CAPTION_GAP_PX = 24;
+export const CAPTION_MAX_WIDTH = 960; // 1080 minus 60px side margins
+
+export function captionPadX(fontSize: number): number {
+  return Math.ceil(fontSize * CAPTION_PAD_X_RATIO);
+}
+
+/** Approximate rendered width of one uppercase 900-weight caption word, including stroke + pad. */
+export function estimateCaptionWordWidth(text: string, fontSize: number, lang: Lang = "en"): number {
+  return estimateUnitWidth(text, lang, fontSize);
+}
+
+/**
+ * Split a block into lines so long Portuguese (or English) words never overflow
+ * and visually glue together.
+ */
+export function wrapCaptionWords(words: NarrWord[], fontSize = 78, maxWidth = CAPTION_MAX_WIDTH, lang: Lang = "en"): NarrWord[][] {
+  const lines: NarrWord[][] = [];
+  let line: NarrWord[] = [];
+  let width = 0;
+  for (const w of words) {
+    const ww = estimateCaptionWordWidth(w.text, fontSize, lang);
+    const next = line.length === 0 ? ww : width + CAPTION_GAP_PX + ww;
+    if (line.length > 0 && next > maxWidth) {
+      lines.push(line);
+      line = [w];
+      width = ww;
+    } else {
+      line.push(w);
+      width = next;
+    }
+  }
+  if (line.length > 0) lines.push(line);
+  return lines;
+}
+
+/** True when two adjacent words would visually touch after the 5px stroke overflow. */
+export function captionWordsWouldGlue(a: string, b: string, fontSize: number, gap = CAPTION_GAP_PX): boolean {
+  const pad = captionPadX(fontSize);
+  // Visible space between glyph edges ≈ gap + 2*pad - 2*stroke
+  const visible = gap + pad * 2 - CAPTION_STROKE_PX * 2;
+  return visible <= 0;
+}
+
+export function buildCaptionBlocks(words: NarrWord[], lang: Lang = "en"): CaptionBlock[] {
+  const rules = captionRulesFor(lang);
   const blocks: CaptionBlock[] = [];
   let current: NarrWord[] = [];
+
+  const unitCount = (list: NarrWord[]) =>
+    rules.split === "cjk" ? list.reduce((n, x) => n + [...x.text].length, 0) : list.length;
 
   for (let i = 0; i < words.length; i++) {
     const w = words[i]!;
     const prev = current[current.length - 1];
     const pause = prev ? w.start - prev.end : 0;
     const prevEndsPunct = prev ? /[.!?,;:]$/.test(prev.text) : false;
+    const overflowWidth =
+      current.length > 0 &&
+      estimateCaptionWordWidth(current.map((x) => x.text).join(rules.split === "cjk" ? "" : " "), 78, lang) +
+        (rules.split === "cjk" ? 0 : CAPTION_GAP_PX) +
+        estimateCaptionWordWidth(w.text, 78, lang) >
+        CAPTION_MAX_WIDTH;
+    const wouldOverflow = overflowWidth || unitCount(current) >= rules.groupSize;
 
-    if (current.length >= 3 || pause > 0.35 || prevEndsPunct) {
+    if (wouldOverflow || pause > 0.35 || prevEndsPunct) {
       if (current.length > 0) {
         blocks.push({
           words: current,
@@ -50,14 +110,16 @@ function buildCaptionBlocks(words: NarrWord[]): CaptionBlock[] {
 
 export const Legenda: React.FC<LegendaProps> = ({
   words,
-  y = 1250,
-  fontSize = 78,
+  y = CAPTION_LAYOUT.y,
+  fontSize = CAPTION_LAYOUT.fontSize,
+  lang = "en",
 }) => {
   const frame = useCurrentFrame();
   const { fps } = useVideoConfig();
   const t = frame / fps;
+  const rules = captionRulesFor(lang);
 
-  const blocks = useMemo(() => buildCaptionBlocks(words), [words]);
+  const blocks = useMemo(() => buildCaptionBlocks(words, lang), [words, lang]);
   const activeBlock = blocks.find((b) => t >= b.start - 0.05 && t <= b.end + 0.12);
   if (!activeBlock) return null;
 
@@ -71,13 +133,15 @@ export const Legenda: React.FC<LegendaProps> = ({
         display: "flex",
         justifyContent: "center",
         flexWrap: "wrap",
-        gap: 18,
-        fontFamily: "Poppins, Inter, sans-serif",
+        columnGap: CAPTION_GAP_PX,
+        rowGap: 16,
+        fontFamily: fontStackFor(lang),
         fontWeight: 900,
         fontSize,
-        lineHeight: 1.08,
-        textTransform: "uppercase",
+        lineHeight: 1.15,
+        textTransform: rules.uppercase ? "uppercase" : "none",
         textAlign: "center",
+        direction: rules.direction,
         pointerEvents: "none",
       }}
     >
@@ -87,10 +151,13 @@ export const Legenda: React.FC<LegendaProps> = ({
           <span
             key={`${w.start}-${i}`}
             style={{
+              display: "inline-block",
               color: isCurrent ? "#FFE600" : "#FFFFFF",
-              WebkitTextStroke: "5px #000000",
+              WebkitTextStroke: `${CAPTION_STROKE_PX}px #000000`,
               paintOrder: "stroke fill",
               textShadow: "0 6px 14px rgba(0,0,0,0.85)",
+              padding: `0 ${captionPadX(fontSize)}px`,
+              boxSizing: "content-box",
               transform: isCurrent ? "scale(1.06)" : "scale(1)",
             }}
           >
@@ -116,7 +183,7 @@ export const Titulo: React.FC<TituloProps> = ({ series, title }) => {
     <div
       style={{
         position: "absolute",
-        top: 170, // Respects TikTok top 150px safe area
+        top: TITLE_LAYOUT.y, // Respects TikTok SAFE_AREA.top
         left: 60,
         right: 60,
         opacity,

@@ -139,7 +139,7 @@ export const Episode3D: React.FC<EpisodeProps> = ({
 
       {/* Sharp 1080x1920 UI overlay */}
       <Titulo series={briefing.series} title={briefing.title} />
-      <Legenda words={narracao.words} y={1250} fontSize={78} />
+      <Legenda words={narracao.words} y={1250} fontSize={78} lang={briefing.lang} />
       <TelaAB
         startFrame={choiceStartFrame}
         question={briefing.choice.question ?? t(briefing.lang).whatWouldYouDo}

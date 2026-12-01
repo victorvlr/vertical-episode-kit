@@ -63,7 +63,8 @@ test("normalizeLang accepts en, pt-BR, and aliases; rejects unknown values", () 
   assert.equal(normalizeLang("Portuguese"), "pt-BR");
   assert.equal(normalizeLang(""), null);
   assert.equal(normalizeLang(undefined), null);
-  assert.throws(() => normalizeLang("es"), /must be "en" or "pt-BR"/);
+  assert.equal(normalizeLang("es"), "es");
+  assert.throws(() => normalizeLang("xx-XX"), /must be one of/);
 });
 
 test("detectLanguage prefers Portuguese markers and defaults to English", () => {

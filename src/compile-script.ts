@@ -1,7 +1,7 @@
 import fs from "node:fs";
 import path from "node:path";
 import { Briefing, loadBriefingFile } from "./schema";
-import { t } from "./i18n";
+import { countNarrationUnits, t } from "./i18n";
 
 export function compileNarrationScript(briefing: Briefing): string {
   const parts: string[] = [];
@@ -47,8 +47,8 @@ function main() {
   fs.writeFileSync(path.join(outDir, "roteiro.txt"), script + "\n", "utf-8");
   fs.writeFileSync(path.join(outDir, "briefing.json"), JSON.stringify(briefing, null, 2) + "\n", "utf-8");
 
-  const wordCount = script.split(/\s+/).filter(Boolean).length;
-  console.log(`[compile-script] id=${briefing.id} lang=${briefing.lang} words=${wordCount} -> ${outDir}`);
+  const wordCount = countNarrationUnits(script, briefing.lang);
+  console.log(`[compile-script] id=${briefing.id} lang=${briefing.lang} units=${wordCount} -> ${outDir}`);
 }
 
 if (import.meta.url === `file://${process.argv[1]}`) {
