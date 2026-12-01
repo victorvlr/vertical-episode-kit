@@ -2,6 +2,12 @@
 
 A self-contained, MIT-licensed pipeline that turns a YAML or JSON story briefing into a vertical **1080×1920 @ 30 fps** episode MP4 — **2D cartoon for sports and high-motion niches, 3D for horror** — with auto-fitted `edge-tts` narration, word-locked scene cuts, lip sync, procedural score, and TikTok-safe captions and A/B end cards.
 
+## Preview
+
+English 3D horror sample, *Stay Inside — Ep. 1: The Second Shadow* (81 s, 1080×1920), rendered from `examples/horror-en-ep1.yaml`. [Watch the MP4](https://github.com/victorvlr/vertical-episode-kit/releases/download/v0.1.0/horror-en-ep1.mp4) · [Release v0.1.0](https://github.com/victorvlr/vertical-episode-kit/releases/tag/v0.1.0)
+
+<a href="https://github.com/victorvlr/vertical-episode-kit/releases/download/v0.1.0/horror-en-ep1.mp4"><img src="docs/preview-horror-en-ep1.png" width="270" alt="Horror preview thumbnail"></a>
+
 
 ## Languages (English first, plus a full registry)
 

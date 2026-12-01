@@ -5,6 +5,12 @@ A skill é pensada primeiro para o mercado **inglês**, mas funciona também em 
 
 O inglês continua sendo o mercado principal; o português (`pt-BR`) segue como idioma de primeira classe, junto com um registro maior (es, fr, de, it, ja, ko, zh-CN, hi, ar com legendas RTL, ru, tr, id). Regras de qualidade do personagem 2D e os portões `./bin/qa` estão documentados em inglês no `SKILL.md` e no `README.md`.
 
+## Prévia
+
+Exemplo de terror 3D em inglês, *Stay Inside — Ep. 1: The Second Shadow* (81 s, 1080×1920), gerado a partir de `examples/horror-en-ep1.yaml`. [Assistir ao MP4](https://github.com/victorvlr/vertical-episode-kit/releases/download/v0.1.0/horror-en-ep1.mp4) · [Release v0.1.0](https://github.com/victorvlr/vertical-episode-kit/releases/tag/v0.1.0)
+
+<a href="https://github.com/victorvlr/vertical-episode-kit/releases/download/v0.1.0/horror-en-ep1.mp4"><img src="docs/preview-horror-en-ep1.png" width="270" alt="Miniatura da prévia de terror"></a>
+
 ## O que é
 
 Uma skill open source (licença MIT) que transforma um briefing em YAML ou JSON num vídeo vertical **1080×1920 a 30 fps** — **2D para esporte e movimentação, 3D para terror** — com narração `edge-tts`, cortes amarrados às palavras, legendas, trilha sintetizada e tela final A/B no estilo TikTok.
