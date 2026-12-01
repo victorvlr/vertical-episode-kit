@@ -9,6 +9,7 @@ export interface LegendaProps {
   y?: number;
   fontSize?: number;
   lang?: Lang;
+  hideFromFrame?: number;
 }
 
 export interface CaptionBlock {
@@ -113,13 +114,14 @@ export const Legenda: React.FC<LegendaProps> = ({
   y = CAPTION_LAYOUT.y,
   fontSize = CAPTION_LAYOUT.fontSize,
   lang = "en",
+  hideFromFrame,
 }) => {
   const frame = useCurrentFrame();
   const { fps } = useVideoConfig();
-  const t = frame / fps;
   const rules = captionRulesFor(lang);
-
   const blocks = useMemo(() => buildCaptionBlocks(words, lang), [words, lang]);
+  if (hideFromFrame !== undefined && frame >= hideFromFrame) return null;
+  const t = frame / fps;
   const activeBlock = blocks.find((b) => t >= b.start - 0.05 && t <= b.end + 0.12);
   if (!activeBlock) return null;
 

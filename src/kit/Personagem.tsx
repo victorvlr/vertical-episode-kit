@@ -1,4 +1,4 @@
-import React, { useEffect, useMemo, useRef } from "react";
+import React, { useLayoutEffect, useMemo } from "react";
 import { useLoader } from "@react-three/fiber";
 import { staticFile, useCurrentFrame, useVideoConfig } from "remotion";
 import * as THREE from "three";
@@ -55,7 +55,7 @@ export function trilha(frame: number, fps: number, segs: Seg[]): ActiveTrack[] {
     if (frame < seg.de || frame > seg.ate) continue;
 
     let weight = 1;
-    if (fade > 0 && frame < seg.de + fade) {
+    if (fade > 0 && seg.de > 0 && frame < seg.de + fade) {
       weight = (frame - seg.de) / fade;
     } else if (fade > 0 && frame > seg.ate - fade) {
       weight = (seg.ate - frame) / fade;
@@ -65,6 +65,16 @@ export function trilha(frame: number, fps: number, segs: Seg[]): ActiveTrack[] {
     const offset = seg.offset ?? 0;
     const time = (localFrames / fps) * vel + offset;
     active.push({ seg, weight: Math.max(0, Math.min(1, weight)), time });
+  }
+  if (active.length === 1) {
+    active[0]!.weight = 1;
+  } else if (active.length > 1) {
+    const sum = active.reduce((acc, a) => acc + a.weight, 0);
+    if (sum > 0) {
+      for (const a of active) a.weight /= sum;
+    } else {
+      active[0]!.weight = 1;
+    }
   }
   return active;
 }
@@ -84,12 +94,15 @@ const LOWER_BONE_RE = /hips|pelvis|thigh|leg|foot|toe|calf|shin/i;
 
 function applyClothingShader(
   material: THREE.MeshStandardMaterial,
-  visual: PersonagemVisual
+  skinHex: string,
+  hoodieHex: string,
+  pantsHex: string,
+  shoesHex: string,
 ) {
-  const skin = new THREE.Color(visual.skin ?? "#c68642");
-  const hoodie = new THREE.Color(visual.hoodie ?? "#1d3557");
-  const pants = new THREE.Color(visual.pants ?? "#1f242d");
-  const shoes = new THREE.Color(visual.shoes ?? "#e5e5e5");
+  const skin = new THREE.Color(skinHex);
+  const hoodie = new THREE.Color(hoodieHex);
+  const pants = new THREE.Color(pantsHex);
+  const shoes = new THREE.Color(shoesHex);
 
   material.onBeforeCompile = (shader) => {
     shader.uniforms.uSkin = { value: skin };
@@ -101,12 +114,12 @@ function applyClothingShader(
       .replace(
         "#include <common>",
         `#include <common>
-         varying vec3 vLocalPos;`
+         varying vec3 vLocalPos;`,
       )
       .replace(
         "#include <begin_vertex>",
         `#include <begin_vertex>
-         vLocalPos = position;`
+         vLocalPos = position;`,
       );
 
     shader.fragmentShader = shader.fragmentShader
@@ -117,20 +130,23 @@ function applyClothingShader(
          uniform vec3 uHoodie;
          uniform vec3 uPants;
          uniform vec3 uShoes;
-         varying vec3 vLocalPos;`
+         varying vec3 vLocalPos;`,
       )
       .replace(
         "#include <color_fragment>",
         `#include <color_fragment>
          vec3 cloth = uSkin;
-         if (vLocalPos.y < 0.14) {
+         float collarY = 1.62 - 0.14 * exp(-(vLocalPos.x * vLocalPos.x) * 95.0);
+         if (abs(vLocalPos.x) > 0.72) {
+           cloth = uSkin;
+         } else if (vLocalPos.y < 0.14) {
            cloth = uShoes;
          } else if (vLocalPos.y < 0.92) {
            cloth = uPants;
-         } else if (vLocalPos.y < 1.48) {
+         } else if (vLocalPos.y < collarY) {
            cloth = uHoodie;
          }
-         diffuseColor.rgb = cloth;`
+         diffuseColor.rgb = cloth;`,
       );
   };
   material.needsUpdate = true;
@@ -150,8 +166,15 @@ export const Personagem: React.FC<PersonagemProps> = ({
   const frame = useCurrentFrame();
   const { fps } = useVideoConfig();
 
-  const bodyGltf = useLoader(GLTFLoader, staticFile("models/hero/Superhero_Male_FullBody.gltf"));
+  const skinHex = visual.skin ?? "#c68642";
+  const hoodieHex = visual.hoodie ?? "#1d3557";
+  const pantsHex = visual.pants ?? "#1f242d";
+  const shoesHex = visual.shoes ?? "#e5e5e5";
   const hairFile = visual.hairModel ?? "Hair_SimpleParted.gltf";
+  const hairHex = visual.hairColor ?? "#1a1412";
+  const headScale = visual.headScale ?? 1;
+
+  const bodyGltf = useLoader(GLTFLoader, staticFile("models/hero/Superhero_Male_FullBody.gltf"));
   const hairGltf = useLoader(GLTFLoader, staticFile(`models/hero/${hairFile}`));
   const animGltf = useLoader(GLTFLoader, staticFile("anims/UAL1_Standard.glb"));
 
@@ -166,8 +189,38 @@ export const Personagem: React.FC<PersonagemProps> = ({
         sm.castShadow = true;
         sm.receiveShadow = true;
         bodySkeleton = sm.skeleton;
-        const mat = new THREE.MeshStandardMaterial({ roughness: 0.72, metalness: 0.05 });
-        applyClothingShader(mat, visual);
+
+        const origMat = Array.isArray(sm.material) ? sm.material[0] : sm.material;
+        const stdOrig = origMat instanceof THREE.MeshStandardMaterial ? origMat : undefined;
+        const matName = stdOrig?.name ?? "";
+
+        if (matName === "MI_Eyes" || /^eyes?$/i.test(sm.name)) {
+          if (stdOrig) {
+            const eyeMat = stdOrig.clone();
+            eyeMat.roughness = 0.22;
+            eyeMat.metalness = 0.05;
+            sm.material = eyeMat;
+          }
+          return;
+        }
+
+        if (matName === "MI_Hair_1" || /eyebrow|brow/i.test(sm.name)) {
+          sm.material = new THREE.MeshStandardMaterial({
+            color: new THREE.Color(hairHex),
+            roughness: 0.9,
+            metalness: 0,
+            side: THREE.DoubleSide,
+          });
+          return;
+        }
+
+        const mat = new THREE.MeshStandardMaterial({
+          roughness: 0.72,
+          metalness: 0.05,
+          normalMap: stdOrig?.normalMap ?? null,
+          normalScale: new THREE.Vector2(0.55, 0.55),
+        });
+        applyClothingShader(mat, skinHex, hoodieHex, pantsHex, shoesHex);
         sm.material = mat;
       }
     });
@@ -177,7 +230,7 @@ export const Personagem: React.FC<PersonagemProps> = ({
       if ((obj as THREE.Mesh).isMesh) {
         const mesh = obj as THREE.Mesh;
         mesh.material = new THREE.MeshStandardMaterial({
-          color: new THREE.Color(visual.hairColor ?? "#1a1412"),
+          color: new THREE.Color(hairHex),
           roughness: 0.85,
         });
         if ((mesh as THREE.SkinnedMesh).isSkinnedMesh && bodySkeleton) {
@@ -191,34 +244,29 @@ export const Personagem: React.FC<PersonagemProps> = ({
     group.add(clonedBody);
     group.add(clonedHair);
     return group;
-  }, [bodyGltf.scene, hairGltf.scene, visual]);
+  }, [bodyGltf.scene, hairGltf.scene, hairHex, hoodieHex, pantsHex, shoesHex, skinHex]);
 
-  const mixer = useMemo(() => new THREE.AnimationMixer(root), [root]);
-  const actionsRef = useRef<Map<string, THREE.AnimationAction>>(new Map());
-
-  useEffect(() => {
+  const { mixer, actionsMap } = useMemo(() => {
+    const m = new THREE.AnimationMixer(root);
     const map = new Map<string, THREE.AnimationAction>();
     for (const clip of animGltf.animations) {
-      map.set(clip.name, mixer.clipAction(clip));
+      map.set(clip.name, m.clipAction(clip));
     }
-    actionsRef.current = map;
-    return () => {
-      mixer.stopAllAction();
-    };
-  }, [animGltf.animations, mixer]);
+    return { mixer: m, actionsMap: map };
+  }, [animGltf.animations, root]);
 
-  useEffect(() => {
+  // Pose synchronously in useLayoutEffect so Remotion frames & Warmup never capture an unposed T-pose
+  useLayoutEffect(() => {
     const tracks = trilha(frame, fps, segs);
-    const map = actionsRef.current;
 
-    for (const action of map.values()) {
+    for (const action of actionsMap.values()) {
       action.enabled = false;
       action.setEffectiveWeight(0);
     }
 
     for (const tr of tracks) {
       const clipName = ACTION_TO_CLIP[tr.seg.clip] ?? tr.seg.clip;
-      const action = map.get(clipName) ?? map.get("Idle_Loop");
+      const action = actionsMap.get(clipName) ?? actionsMap.get("Idle_Loop");
       if (!action) continue;
       action.enabled = true;
       action.setLoop(tr.seg.loop === false ? THREE.LoopOnce : THREE.LoopRepeat, Infinity);
@@ -244,8 +292,7 @@ export const Personagem: React.FC<PersonagemProps> = ({
     // Apply head scale, look direction, blink, wideEyes, and mouth lip-sync
     root.traverse((obj) => {
       if (obj.name.toLowerCase().includes("head")) {
-        const s = visual.headScale ?? 1;
-        obj.scale.set(s, s, s);
+        obj.scale.set(headScale, headScale, headScale);
         obj.rotation.y += lookYaw;
         obj.rotation.x += lookPitch;
       }
@@ -260,7 +307,7 @@ export const Personagem: React.FC<PersonagemProps> = ({
         }
       }
     });
-  }, [blink, fps, frame, lookPitch, lookYaw, mixer, mouth, root, segs, visual.headScale, wideEyes]);
+  }, [actionsMap, blink, fps, frame, headScale, lookPitch, lookYaw, mixer, mouth, root, segs, wideEyes]);
 
   return <primitive object={root} position={position} rotation={rotation} />;
 };

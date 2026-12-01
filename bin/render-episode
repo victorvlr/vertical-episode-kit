@@ -21,6 +21,12 @@ EP_ID="$(node -e 'console.log(JSON.parse(require("fs").readFileSync("public/ep/b
 LANG="$(node -e 'console.log(JSON.parse(require("fs").readFileSync("public/ep/briefing.json","utf8")).lang)')"
 VOICE="$(node -e 'console.log(JSON.parse(require("fs").readFileSync("public/ep/briefing.json","utf8")).voice)')"
 HAS_RAIN="$(node -e 'const b=JSON.parse(require("fs").readFileSync("public/ep/briefing.json","utf8")); console.log(b.scenes.some(s=>s.rain||s.env==="street") ? "1" : "0")')"
+SCORE_MOOD="$(npx tsx -e '
+import fs from "node:fs";
+import { resolveStyle } from "./src/style";
+const b = JSON.parse(fs.readFileSync("public/ep/briefing.json", "utf8"));
+console.log(resolveStyle(b) === "3d" ? "horror" : "suspense");
+')"
 
 # 3. Synthesize narration with edge-tts + auto-fit duration
 "$PYTHON" scripts/narrar public/ep/roteiro.txt \
@@ -50,6 +56,7 @@ fi
   --narracao public/ep/narracao.json \
   --out public/ep/trilha.wav \
   --impacts "$IMPACTS_CSV" \
+  --mood "$SCORE_MOOD" \
   $RAIN_FLAG
 
 # 5. Pre-render quality gates (captions, sync, audio, assets, code, character, framing)

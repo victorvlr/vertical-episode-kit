@@ -8,12 +8,14 @@ export interface CameraKey {
   p: [number, number, number];
   l: [number, number, number];
   mola?: boolean;
+  ease?: boolean;
 }
 
 export interface Tremor {
   f: number;
   dur: number;
   amp: number;
+  fovPunch?: number;
 }
 
 export interface CameraRigProps {
@@ -34,11 +36,6 @@ export const CameraRig: React.FC<CameraRigProps> = ({
   const { camera } = useThree();
 
   useLayoutEffect(() => {
-    if (camera instanceof THREE.PerspectiveCamera && camera.fov !== fov) {
-      camera.fov = fov;
-      camera.updateProjectionMatrix();
-    }
-
     if (keys.length === 0) return;
 
     const sorted = [...keys].sort((a, b) => a.f - b.f);
@@ -64,10 +61,11 @@ export const CameraRig: React.FC<CameraRigProps> = ({
           durationInFrames: next.f - prev.f,
         });
       } else {
-        t = interpolate(frame, [prev.f, next.f], [0, 1], {
+        const raw = interpolate(frame, [prev.f, next.f], [0, 1], {
           extrapolateLeft: "clamp",
           extrapolateRight: "clamp",
         });
+        t = next.ease ? raw * raw * (3 - 2 * raw) : raw;
       }
     }
 
@@ -79,24 +77,39 @@ export const CameraRig: React.FC<CameraRigProps> = ({
     const ly = prev.l[1] + (next.l[1] - prev.l[1]) * t;
     const lz = prev.l[2] + (next.l[2] - prev.l[2]) * t;
 
-    // Deterministic handheld sway
+    // Deterministic handheld breathing sway
     const time = frame / fps;
-    const swayX = Math.sin(time * 1.7) * mao;
-    const swayY = Math.cos(time * 2.3) * mao * 0.7;
+    const swayX = Math.sin(time * 1.35) * mao;
+    const swayY = Math.cos(time * 1.9) * mao * 0.7;
 
-    // Deterministic impact tremors
+    // Deterministic impact tremors + subtle FOV jump-scare punch
     let shakeX = 0;
     let shakeY = 0;
+    let shakeZ = 0;
+    let fovOffset = 0;
+    let rollOffset = 0;
     for (const tr of tremores) {
       if (frame >= tr.f && frame <= tr.f + tr.dur) {
-        const decay = 1 - (frame - tr.f) / Math.max(1, tr.dur);
+        const decay = Math.pow(1 - (frame - tr.f) / Math.max(1, tr.dur), 1.4);
         shakeX += Math.sin(frame * 29.3) * tr.amp * decay;
         shakeY += Math.cos(frame * 37.1) * tr.amp * decay;
+        shakeZ += Math.sin(frame * 19.7) * tr.amp * 0.6 * decay;
+        fovOffset -= (tr.fovPunch ?? 4.5) * decay;
+        rollOffset += Math.sin(frame * 23.1) * tr.amp * 0.22 * decay;
       }
     }
 
-    camera.position.set(px + swayX + shakeX, py + swayY + shakeY, pz);
+    const targetFov = Math.max(24, fov + fovOffset);
+    if (camera instanceof THREE.PerspectiveCamera && Math.abs(camera.fov - targetFov) > 0.01) {
+      camera.fov = targetFov;
+      camera.updateProjectionMatrix();
+    }
+
+    camera.position.set(px + swayX + shakeX, py + swayY + shakeY, pz + shakeZ);
     camera.lookAt(lx, ly, lz);
+    if (rollOffset !== 0) {
+      camera.rotation.z += rollOffset;
+    }
   }, [camera, fov, fps, frame, keys, mao, tremores]);
 
   return null;

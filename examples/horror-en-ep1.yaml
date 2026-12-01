@@ -1,0 +1,73 @@
+id: horror-en-ep1
+title: "EP. 1 — The Second Shadow"
+series: "STAY INSIDE — Ethan, 19"
+lang: en
+voice: en-US-ChristopherNeural
+style: auto
+niche: horror
+hook: "At two in the morning, Ethan found his front door unlocked from the inside."
+caption: "He lived completely alone. Would you run or hide? #horror #storytime #scary #youdecide"
+scenes:
+  - id: bedroom
+    env: bedroom
+    at_word: "At"
+    occurrence: 1
+    action: idle
+    power: 0.45
+    notes: "cold dark bedroom, fogged mirror, wet handprint"
+    narration: >
+      He had lived alone in that small apartment for six months,
+      and his spare key never left the kitchen hook.
+      Freezing beside his bed, he noticed his bedroom mirror was fogged over,
+      even though the radiator was stone cold.
+      Then a wet handprint slowly pressed onto the glass behind his reflection.
+  - id: hallway
+    env: hallway
+    at_word: "Ethan"
+    occurrence: 2
+    action: torch
+    power: 0.5
+    notes: "narrow flickering corridor, bulbs popping out behind him"
+    narration: >
+      Ethan grabbed his flashlight and stepped into the narrow hallway.
+      Every bulb overhead buzzed and snapped out, one by one,
+      marching toward him from the living room.
+      Halfway down the corridor, the floorboards creaked behind his heels,
+      and something tall whispered his name in his own voice.
+  - id: street
+    env: street
+    at_word: "bolted"
+    occurrence: 1
+    action: sprint
+    rain: true
+    power: 0.7
+    notes: "freezing rain under sodium streetlamp, looking back at window"
+    narration: >
+      He bolted down the stairs and burst out into the freezing rain,
+      sprinting past the dead streetlights until he reached the corner.
+      When he looked back up at his third floor window, the bedroom curtain parted,
+      and his own silhouette waved down at him from the dark.
+  - id: gas_station
+    env: gas_station
+    at_word: "breath"
+    occurrence: 1
+    action: idle
+    rain: true
+    power: 0.85
+    notes: "empty gas station canopy, phone screen glowing"
+    narration: >
+      Out of breath beneath the flickering gas station canopy,
+      Ethan pulled out his phone to call for help.
+      One unread message lit up the screen: thank you for leaving the door open.
+choice:
+  question: "WHAT DOES ETHAN DO?"
+  a: "Run inside the bright gas station store"
+  b: "Hide behind the pumps and watch the road"
+  at_word: "What"
+  occurrence: 1
+impacts: []
+impacts_at_words:
+  - "handprint"
+  - "whispered"
+  - "waved"
+  - "open"
