@@ -1,0 +1,52 @@
+id: lucas-ep1-signal
+title: "EP. 1 — The Blackout Penalty"
+series: "YOU DECIDE — Lucas, 17"
+language: en
+voice: en-US-AndrewNeural
+hook: "YOU CHOSE B... and the stadium lights died two seconds before the kick."
+caption: "EP. 1 — The Blackout Penalty. Would you take the shot? #youdecide #football #storytime"
+scenes:
+  - id: stadium
+    env: stadium
+    at_word: "YOU"
+    occurrence: 1
+    action: idle
+    power: 1
+    notes: "floodlights, crowd, penalty spot"
+    narration: >
+      Forty thousand people were screaming Lucas's name in the rain. He was seventeen,
+      wearing a borrowed jersey, standing twelve yards from the biggest goal of his life.
+      The scout in the front row held a contract worth fifty thousand dollars.
+      Then the transformer behind the south stand exploded with a blinding flash.
+  - id: hallway
+    env: hallway
+    at_word: "transformer"
+    occurrence: 1
+    action: walk
+    notes: "flickering tunnel, coach shouting"
+    narration: >
+      Five minutes later, in the flickering tunnel beneath the bleachers, his coach
+      grabbed his shoulder and whispered that the power would stay out for ten minutes.
+      The referee was already asking if Lucas wanted to postpone the kick until tomorrow
+      or finish under the emergency generator lights right now.
+  - id: street
+    env: street
+    at_word: "generator"
+    occurrence: 1
+    action: jog
+    rain: true
+    notes: "rainy street outside the stadium gate"
+    narration: >
+      Outside the iron gate, the rain pounded the asphalt under a single yellow lamppost.
+      Lucas knew the scout had a flight at midnight. If the match moved to tomorrow,
+      that contract would vanish forever. Yet if he missed in the half-darkness,
+      the whole neighborhood would remember only the mistake.
+choice:
+  question: "WHAT DOES LUCAS DO?"
+  a: "Take the penalty under the emergency lights"
+  b: "Wait for tomorrow and risk losing the scout"
+  at_word: "Option"
+impacts: []
+impacts_at_words:
+  - "exploded"
+  - "vanish"

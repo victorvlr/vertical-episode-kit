@@ -1,0 +1,299 @@
+import React, { useMemo } from "react";
+import { AbsoluteFill, spring, useCurrentFrame, useVideoConfig } from "remotion";
+import { Language } from "../schema";
+import { NarrWord } from "./narracao";
+
+export interface LegendaProps {
+  words: NarrWord[];
+  y?: number;
+  fontSize?: number;
+}
+
+interface CaptionBlock {
+  words: NarrWord[];
+  start: number;
+  end: number;
+}
+
+function buildCaptionBlocks(words: NarrWord[]): CaptionBlock[] {
+  const blocks: CaptionBlock[] = [];
+  let current: NarrWord[] = [];
+
+  for (let i = 0; i < words.length; i++) {
+    const w = words[i]!;
+    const prev = current[current.length - 1];
+    const pause = prev ? w.start - prev.end : 0;
+    const prevEndsPunct = prev ? /[.!?,;:]$/.test(prev.text) : false;
+
+    if (current.length >= 3 || pause > 0.35 || prevEndsPunct) {
+      if (current.length > 0) {
+        blocks.push({
+          words: current,
+          start: current[0]!.start,
+          end: current[current.length - 1]!.end,
+        });
+      }
+      current = [w];
+    } else {
+      current.push(w);
+    }
+  }
+  if (current.length > 0) {
+    blocks.push({
+      words: current,
+      start: current[0]!.start,
+      end: current[current.length - 1]!.end,
+    });
+  }
+  return blocks;
+}
+
+export const Legenda: React.FC<LegendaProps> = ({
+  words,
+  y = 1250,
+  fontSize = 78,
+}) => {
+  const frame = useCurrentFrame();
+  const { fps } = useVideoConfig();
+  const t = frame / fps;
+
+  const blocks = useMemo(() => buildCaptionBlocks(words), [words]);
+  const activeBlock = blocks.find((b) => t >= b.start - 0.05 && t <= b.end + 0.12);
+  if (!activeBlock) return null;
+
+  return (
+    <div
+      style={{
+        position: "absolute",
+        top: y,
+        left: 60,
+        right: 60,
+        display: "flex",
+        justifyContent: "center",
+        flexWrap: "wrap",
+        gap: 18,
+        fontFamily: "Poppins, Inter, sans-serif",
+        fontWeight: 900,
+        fontSize,
+        lineHeight: 1.08,
+        textTransform: "uppercase",
+        textAlign: "center",
+        pointerEvents: "none",
+      }}
+    >
+      {activeBlock.words.map((w, i) => {
+        const isCurrent = t >= w.start && t <= w.end + 0.04;
+        return (
+          <span
+            key={`${w.start}-${i}`}
+            style={{
+              color: isCurrent ? "#FFE600" : "#FFFFFF",
+              WebkitTextStroke: "5px #000000",
+              paintOrder: "stroke fill",
+              textShadow: "0 6px 14px rgba(0,0,0,0.85)",
+              transform: isCurrent ? "scale(1.06)" : "scale(1)",
+            }}
+          >
+            {w.text}
+          </span>
+        );
+      })}
+    </div>
+  );
+};
+
+export interface TituloProps {
+  series: string;
+  title: string;
+}
+
+export const Titulo: React.FC<TituloProps> = ({ series, title }) => {
+  const frame = useCurrentFrame();
+  if (frame > 90) return null;
+  const opacity = frame < 75 ? 1 : Math.max(0, (90 - frame) / 15);
+
+  return (
+    <div
+      style={{
+        position: "absolute",
+        top: 170, // Respects TikTok top 150px safe area
+        left: 60,
+        right: 60,
+        opacity,
+        fontFamily: "Poppins, Inter, sans-serif",
+        textAlign: "center",
+      }}
+    >
+      <div
+        style={{
+          display: "inline-block",
+          background: "rgba(0,0,0,0.72)",
+          color: "#FFE600",
+          padding: "8px 20px",
+          borderRadius: 999,
+          fontSize: 28,
+          fontWeight: 700,
+          letterSpacing: 1.2,
+          marginBottom: 10,
+        }}
+      >
+        {series}
+      </div>
+      <div
+        style={{
+          color: "#FFFFFF",
+          fontSize: 44,
+          fontWeight: 900,
+          textShadow: "0 4px 12px rgba(0,0,0,0.9)",
+        }}
+      >
+        {title}
+      </div>
+    </div>
+  );
+};
+
+export interface AlertaProps {
+  text: string;
+  visible: boolean;
+}
+
+export const Alerta: React.FC<AlertaProps> = ({ text, visible }) => {
+  if (!visible) return null;
+  return (
+    <div
+      style={{
+        position: "absolute",
+        top: 290,
+        left: 90,
+        right: 90,
+        background: "rgba(230, 57, 70, 0.92)",
+        color: "#FFFFFF",
+        padding: "14px 24px",
+        borderRadius: 14,
+        fontFamily: "Poppins, Inter, sans-serif",
+        fontSize: 32,
+        fontWeight: 800,
+        textAlign: "center",
+        textTransform: "uppercase",
+        boxShadow: "0 8px 24px rgba(0,0,0,0.6)",
+      }}
+    >
+      {text}
+    </div>
+  );
+};
+
+export interface TelaABProps {
+  startFrame: number;
+  question: string;
+  a: string;
+  b: string;
+  language: Language;
+}
+
+export const TelaAB: React.FC<TelaABProps> = ({
+  startFrame,
+  question,
+  a,
+  b,
+  language,
+}) => {
+  const frame = useCurrentFrame();
+  const { fps } = useVideoConfig();
+  if (frame < startFrame) return null;
+
+  const progress = spring({
+    frame: frame - startFrame,
+    fps,
+    config: { damping: 14, stiffness: 140, mass: 0.8 },
+  });
+
+  const translateY = (1 - progress) * 280;
+  const cta = language === "pt" ? "Comenta A ou B" : "Comment A or B";
+
+  return (
+    <AbsoluteFill
+      style={{
+        justifyContent: "center",
+        alignItems: "center",
+        paddingTop: 180,
+        paddingBottom: 280, // Respects TikTok bottom 250px safe area
+        paddingLeft: 64,
+        paddingRight: 64,
+        background: `rgba(8, 10, 16, ${0.72 * progress})`,
+      }}
+    >
+      <div
+        style={{
+          width: "100%",
+          transform: `translateY(${translateY}px)`,
+          opacity: progress,
+          display: "flex",
+          flexDirection: "column",
+          gap: 28,
+          alignItems: "center",
+        }}
+      >
+        <div
+          style={{
+            fontFamily: "Anton, Poppins, sans-serif",
+            fontSize: 74,
+            color: "#FFFFFF",
+            textAlign: "center",
+            letterSpacing: 1.5,
+            textShadow: "0 6px 18px rgba(0,0,0,0.9)",
+          }}
+        >
+          {question}
+        </div>
+
+        <div
+          style={{
+            width: "100%",
+            background: "#e63946",
+            color: "#FFFFFF",
+            borderRadius: 22,
+            padding: "28px 32px",
+            fontFamily: "Poppins, Inter, sans-serif",
+            fontSize: 40,
+            fontWeight: 800,
+            boxShadow: "0 12px 28px rgba(0,0,0,0.45)",
+          }}
+        >
+          A) {a}
+        </div>
+
+        <div
+          style={{
+            width: "100%",
+            background: "#3a6df0",
+            color: "#FFFFFF",
+            borderRadius: 22,
+            padding: "28px 32px",
+            fontFamily: "Poppins, Inter, sans-serif",
+            fontSize: 40,
+            fontWeight: 800,
+            boxShadow: "0 12px 28px rgba(0,0,0,0.45)",
+          }}
+        >
+          B) {b}
+        </div>
+
+        <div
+          style={{
+            marginTop: 10,
+            fontFamily: "Poppins, Inter, sans-serif",
+            fontSize: 42,
+            fontWeight: 900,
+            color: "#FFE600",
+            textTransform: "uppercase",
+            textShadow: "0 4px 12px rgba(0,0,0,0.9)",
+          }}
+        >
+          {cta}
+        </div>
+      </div>
+    </AbsoluteFill>
+  );
+};

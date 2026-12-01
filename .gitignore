@@ -1,0 +1,14 @@
+node_modules/
+.venv/
+public/models/
+public/anims/
+public/ep/*.wav
+public/ep/*.mp3
+qa/*.png
+qa/*.mp4
+.cache/
+out/
+dist/
+build/
+*.log
+public/ep/

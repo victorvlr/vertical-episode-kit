@@ -1,0 +1,22 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+echo "=== [smoke] 1/3 Running unit tests ==="
+npm test
+
+echo "=== [smoke] 2/3 Running TypeScript typecheck ==="
+npm run typecheck
+
+echo "=== [smoke] 3/3 Checking 3D assets for still render ==="
+if [[ -f "public/models/hero/Superhero_Male_FullBody.gltf" && -f "public/anims/UAL1_Standard.glb" ]]; then
+  mkdir -p qa
+  npx remotion still src/index.ts Episode qa/smoke-f30.png \
+    --frame=30 \
+    --scale=0.3 \
+    --gl=swangle \
+    --props='{"qualidade":"rapida"}'
+  echo "[smoke] Still rendered to qa/smoke-f30.png"
+else
+  echo "[smoke] Skipping still render: CC0 assets not found in public/models/hero/ or public/anims/."
+  echo "[smoke] See ASSETS.md to install Quaternius CC0 packs. Unit tests and typecheck passed."
+fi

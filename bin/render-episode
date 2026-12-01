@@ -1,0 +1,62 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+BRIEFING="${1:-}"
+if [[ -z "$BRIEFING" ]]; then
+  echo "Usage: ./bin/render-episode <briefing.yaml|json>"
+  exit 1
+fi
+
+PYTHON=".venv/bin/python"
+if [[ ! -x "$PYTHON" ]]; then
+  PYTHON="python3"
+fi
+
+mkdir -p public/ep render
+
+# 1 & 2. Validate briefing + compile spoken script
+npx tsx src/compile-script.ts "$BRIEFING" --out-dir public/ep
+
+EP_ID="$(node -e 'console.log(JSON.parse(require("fs").readFileSync("public/ep/briefing.json","utf8")).id)')"
+LANG="$(node -e 'console.log(JSON.parse(require("fs").readFileSync("public/ep/briefing.json","utf8")).language)')"
+VOICE="$(node -e 'console.log(JSON.parse(require("fs").readFileSync("public/ep/briefing.json","utf8")).voice)')"
+HAS_RAIN="$(node -e 'const b=JSON.parse(require("fs").readFileSync("public/ep/briefing.json","utf8")); console.log(b.scenes.some(s=>s.rain||s.env==="street") ? "1" : "0")')"
+
+# 3. Synthesize narration with edge-tts + auto-fit duration
+"$PYTHON" scripts/narrar public/ep/roteiro.txt \
+  --out-dir public/ep \
+  --language "$LANG" \
+  --voice "$VOICE"
+
+# 4. Resolve impact timestamps (absolute + word-bound) and synthesize local score
+IMPACTS_CSV="$(npx tsx -e '
+import fs from "node:fs";
+import { momento } from "./src/kit/narracao";
+const b = JSON.parse(fs.readFileSync("public/ep/briefing.json", "utf8"));
+const n = JSON.parse(fs.readFileSync("public/ep/narracao.json", "utf8"));
+const vals = [...(b.impacts || [])];
+for (const w of b.impacts_at_words || []) {
+  vals.push(momento(n, w, 1));
+}
+console.log(vals.join(","));
+')"
+
+RAIN_FLAG=""
+if [[ "$HAS_RAIN" == "1" ]]; then
+  RAIN_FLAG="--rain"
+fi
+
+"$PYTHON" scripts/trilha.py \
+  --narracao public/ep/narracao.json \
+  --out public/ep/trilha.wav \
+  --impacts "$IMPACTS_CSV" \
+  $RAIN_FLAG
+
+# 5 & 6. Render 1080x1920 @ 30fps MP4 into render/
+OUT_MP4="render/${EP_ID}.mp4"
+nice -n 19 npx remotion render src/index.ts Episode "$OUT_MP4" \
+  --gl=swangle \
+  --concurrency=6 \
+  --props='{"qualidade":"rapida"}'
+
+echo "[render-episode] Rendered ${OUT_MP4}"

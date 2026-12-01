@@ -1,0 +1,17 @@
+[
+  {
+    "id": "trend-001",
+    "source": "manual",
+    "title": "The 2 AM Bus Stop Note",
+    "stats": { "views": 420000, "likes": 51000 },
+    "transcript": "At midnight a stranger taped a folded note to the bus stop glass with my exact name on it. Inside was a single key and an address three blocks away.",
+    "notes": "Mystery cliffhanger format"
+  },
+  {
+    "id": "trend-002",
+    "source": "manual",
+    "title": "Last Shift at the Highway Station",
+    "stats": { "views": 310000, "likes": 38000 },
+    "notes": "Night shift gas station suspense"
+  }
+]

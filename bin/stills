@@ -1,0 +1,23 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+COMP="${1:-Episode}"
+SCALE="${2:-0.4}"
+shift 2 || true
+FRAMES=("$@")
+
+if [[ ${#FRAMES[@]} -eq 0 ]]; then
+  FRAMES=(30 300 900)
+fi
+
+mkdir -p qa
+
+for F in "${FRAMES[@]}"; do
+  OUT="qa/${COMP}-f${F}.png"
+  echo "[stills] Rendering ${OUT} (scale=${SCALE})..."
+  npx remotion still src/index.ts "$COMP" "$OUT" \
+    --frame="$F" \
+    --scale="$SCALE" \
+    --gl=swangle \
+    --props='{"qualidade":"rapida"}'
+done

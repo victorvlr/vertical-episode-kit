@@ -1,0 +1,59 @@
+skill-render-episodios/
+├── bin/
+│   ├── from-trend  (1118 bytes)
+│   ├── render-episode  (2023 bytes)
+│   ├── smoke  (765 bytes)
+│   └── stills  (449 bytes)
+├── examples/
+│   ├── sample-briefing.yaml  (2021 bytes)
+│   └── trends.json  (564 bytes)
+├── public/
+│   └── ep/
+│       ├── briefing.json  (2240 bytes)
+│       ├── narracao.json  (41127 bytes)
+│       └── roteiro.txt  (1127 bytes)
+├── qa/
+│   └── sample-lucas-ep1-signal-f30.png  (34260 bytes)
+├── scripts/
+│   ├── fetch-assets.sh  (2193 bytes)
+│   ├── narrar  (7175 bytes)
+│   └── trilha.py  (4168 bytes)
+├── src/
+│   ├── episodes/
+│   │   └── Episode.tsx  (4984 bytes)
+│   ├── kit/
+│   │   ├── CameraRig.tsx  (2704 bytes)
+│   │   ├── Envs.tsx  (8024 bytes)
+│   │   ├── narracao.ts  (2076 bytes)
+│   │   ├── Personagem.tsx  (8499 bytes)
+│   │   ├── PostFX.tsx  (1109 bytes)
+│   │   ├── Spot.tsx  (1297 bytes)
+│   │   ├── UI.tsx  (7129 bytes)
+│   │   └── Warmup.tsx  (439 bytes)
+│   ├── plugins/
+│   │   ├── index.ts  (849 bytes)
+│   │   ├── manual.ts  (2016 bytes)
+│   │   └── stub-tiktok.ts  (1277 bytes)
+│   ├── compile-script.ts  (2229 bytes)
+│   ├── index.ts  (109 bytes)
+│   ├── Root.tsx  (2055 bytes)
+│   └── schema.ts  (5296 bytes)
+├── tests/
+│   └── pipeline.test.ts  (2644 bytes)
+├── ASSETS.md  (1671 bytes)
+├── CHANGES-from-gemini.md  (1534 bytes)
+├── LICENSE  (1097 bytes)
+├── package-lock.json  (169358 bytes)
+├── package.json  (1114 bytes)
+├── README.md  (3271 bytes)
+├── README.pt-BR.md  (1716 bytes)
+├── remotion.config.ts  (162 bytes)
+├── SKILL.md  (2866 bytes)
+├── TREE.txt  (2450 bytes)
+└── tsconfig.json  (525 bytes)
+
+Notes:
+- node_modules/ is omitted (installed locally via npm install).
+- public/models/ and public/anims/ are omitted (CC0 Quaternius packs, fetched via scripts/fetch-assets.sh; copied locally only to render the QA still, not included in the zip).
+- Generated narration audio (*.mp3, *.wav) under public/ep/ is omitted.
+- Added after Gemini: CHANGES-from-gemini.md, README.pt-BR.md, TREE.txt, package-lock.json, qa/sample-lucas-ep1-signal-f30.png.

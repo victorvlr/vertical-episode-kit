@@ -1,0 +1,120 @@
+# Vertical Episode Render Kit
+
+A self-contained, MIT-licensed pipeline that turns a YAML or JSON story briefing into a vertical **1080×1920 @ 30 fps** 3D episode MP4 with auto-fitted `edge-tts` narration, word-locked scene cuts, lip sync, procedural score, and TikTok-safe captions and A/B end cards.
+
+## Prerequisites
+
+- **Node.js**: `^20.19.0 || ^22.13.0 || >=24`
+- **Python**: `3.10+` with `edge-tts==7.3.1` and `numpy`
+- **FFmpeg**: system `ffmpeg` on `PATH`
+
+## Installation
+
+```bash
+npm install
+python3 -m venv .venv
+.venv/bin/pip install edge-tts==7.3.1 numpy
+
+```
+
+## Fetching CC0 3D Assets
+
+Download the two free CC0 1.0 packs from Quaternius on itch.io (see `ASSETS.md`):
+
+* `UBC_Standard.zip` — https://quaternius.itch.io/universal-base-characters
+* `UAL1_Standard.zip` — https://quaternius.itch.io/universal-animation-library
+
+Place both ZIPs in `./downloads/` and extract them into `public/`:
+
+```bash
+./scripts/fetch-assets.sh ./downloads
+
+```
+
+## Quick Start
+
+Always run the smoke check first (runs unit tests, `tsc --noEmit`, and a fast frame still if assets are installed):
+
+```bash
+npm run smoke
+
+```
+
+Render the included original sample episode:
+
+```bash
+./bin/render-episode examples/sample-briefing.yaml
+
+```
+
+The final video is written to `render/<id>.mp4` (never `out/`, `dist/`, or `build/`).
+
+## Render Time & Software GL
+
+On an 8-vCPU software-GL machine using `--gl=swangle --concurrency=6` with default `dpr=0.6667` and `qualidade="rapida"`:
+
+* Startup overhead: ~28 s
+* Render speed: ~18.5 s per 1 s of video
+* Total for an ~80 s episode: **~26–30 minutes**
+
+Always run `npm run smoke` and `./bin/stills` before committing to a full render.
+
+## QA Stills & Black-Frame Detection
+
+Render quick QA stills into `qa/`:
+
+```bash
+./bin/stills Episode 0.4 30 300 900
+
+```
+
+Verify no unintended black frames exist (only an intentional blackout flash should trigger):
+
+```bash
+ffmpeg -i render/lucas-ep1-signal.mp4 -vf "blackdetect=d=0.3:pix_th=0.05" -an -f null -
+
+```
+
+## Briefing Schema (YAML or JSON)
+
+```yaml
+id: lucas-ep1-signal
+title: "EP. 1 — The Signal"
+series: "YOU DECIDE — Lucas, 17"
+language: en          # pt | en
+voice: en-US-AndrewNeural # antonio | francisca | full edge-tts name
+hook: "YOU CHOSE B... and the stadium lights died."
+caption: "Episode 1 #youdecide"
+scenes:
+  - id: stadium
+    env: stadium      # bedroom | hallway | street | neighborhood | stadium | gas_station
+    at_word: "YOU"    # accent-insensitive word in narracao.json
+    occurrence: 1     # 1-based
+    action: idle      # idle | walk | jog | sprint | talk | torch | sit | clip name
+    notes: "floodlights, crowd, penalty"
+choice:
+  question: "WHAT DOES HE DO?"
+  a: "Take the shot in the dark"
+  b: "Drop the ball and run"
+  at_word: "OPTION"
+impacts: []
+impacts_at_words: ["DARK"]
+
+```
+
+## Trend-Mining Plugins
+
+Convert a trend entry into a briefing YAML:
+
+```bash
+./bin/from-trend --miner manual --id trend-001 --out briefings/trend-001.yaml
+
+```
+
+* `manual`: reads `examples/trends.json` offline.
+* `stub-tiktok`: documents the future `yt-dlp` + `faster-whisper` hook and throws unless a local fixture is provided.
+
+## Credits & License
+
+* 3D Character & Animation Packs: CC0 1.0 — Models by @Quaternius
+* Code: MIT License (see `LICENSE`)

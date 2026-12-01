@@ -1,0 +1,38 @@
+{
+  "name": "vertical-episode-kit",
+  "version": "1.0.0",
+  "description": "Open-source vertical 1080x1920 3D episode renderer driven by text briefings, edge-tts word timings, and Remotion.",
+  "license": "MIT",
+  "type": "module",
+  "engines": {
+    "node": "^20.19.0 || ^22.13.0 || >=24"
+  },
+  "scripts": {
+    "test": "node --import tsx --test tests/*.test.ts",
+    "typecheck": "tsc --noEmit",
+    "smoke": "./bin/smoke",
+    "render": "./bin/render-episode examples/sample-briefing.yaml",
+    "studio": "npx remotion studio src/index.ts"
+  },
+  "dependencies": {
+    "@react-three/fiber": "9.8.2",
+    "@react-three/postprocessing": "3.2.2",
+    "@remotion/cli": "4.0.547",
+    "@remotion/media-utils": "4.0.547",
+    "@remotion/three": "4.0.547",
+    "js-yaml": "4.1.0",
+    "postprocessing": "6.39.6",
+    "react": "19.3.1",
+    "react-dom": "19.3.1",
+    "remotion": "4.0.547",
+    "three": "0.187.0"
+  },
+  "devDependencies": {
+    "@types/js-yaml": "4.0.9",
+    "@types/node": "22.13.10",
+    "@types/react": "19.3.0",
+    "@types/three": "0.187.0",
+    "tsx": "4.19.3",
+    "typescript": "5.9.3"
+  }
+}

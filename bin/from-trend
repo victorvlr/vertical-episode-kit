@@ -1,0 +1,36 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+npx tsx -e '
+import fs from "node:fs";
+import path from "node:path";
+import yaml from "js-yaml";
+import "./src/plugins/manual";
+import "./src/plugins/stub-tiktok";
+import { getMiner } from "./src/plugins/index";
+
+const args = process.argv.slice(2);
+const getArg = (flag: string) => {
+  const i = args.indexOf(flag);
+  return i !== -1 ? args[i + 1] : undefined;
+};
+
+const minerName = getArg("--miner") || "manual";
+const itemId = getArg("--id");
+const outPath = getArg("--out") || "briefings/trend.yaml";
+
+async function run() {
+  const miner = getMiner(minerName);
+  const items = await miner.harvest();
+  const item = itemId ? items.find((x) => x.id === itemId) : items[0];
+  if (!item) {
+    console.error(`Trend item "${itemId}" not found in miner "${minerName}".`);
+    process.exit(1);
+  }
+  const briefing = await miner.toBriefing(item);
+  fs.mkdirSync(path.dirname(outPath), { recursive: true });
+  fs.writeFileSync(outPath, yaml.dump(briefing, { lineWidth: 100 }), "utf-8");
+  console.log(`[from-trend] Wrote ${outPath} from ${minerName}:${item.id}`);
+}
+run();
+' -- "$@"
