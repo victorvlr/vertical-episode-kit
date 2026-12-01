@@ -1,7 +1,7 @@
 {
   "name": "vertical-episode-kit",
-  "version": "1.0.0",
-  "description": "Open-source vertical 1080x1920 3D episode renderer driven by text briefings, edge-tts word timings, and Remotion.",
+  "version": "0.1.0",
+  "description": "Turn a text briefing into a vertical 1080x1920 TikTok/Shorts episode: Remotion + edge-tts narration, 3D horror and 2D sports renderers, 15 languages, quality gates.",
   "license": "MIT",
   "type": "module",
   "engines": {

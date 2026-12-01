@@ -1,17 +1,22 @@
 node_modules/
 .venv/
+.cache/
+__pycache__/
+*.log
+.DS_Store
+
+# Local 3D packs and episode outputs (fetched/generated, not committed)
 public/models/
 public/anims/
-public/ep/*.wav
-public/ep/*.mp3
-qa/*.png
-qa/*.mp4
-.cache/
+public/ep/
+public/ep-*/
+downloads/
+
+# Render and QA outputs
 out/
 dist/
 build/
-*.log
-public/ep/
-public/ep-*/
-public/ep/
-__pycache__/
+render/
+previews/
+qa/*.png
+qa/*.mp4

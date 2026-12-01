@@ -7,14 +7,14 @@ O inglês continua sendo o mercado principal; o português (`pt-BR`) segue como 
 
 ## O que é
 
-Uma skill open source (licença MIT) que transforma um briefing em YAML ou JSON num vídeo vertical **1080×1920 a 30 fps**, com narração `edge-tts`, cortes amarrados às palavras, legendas, trilha sintetizada, personagens 3D e tela final A/B no estilo TikTok.
+Uma skill open source (licença MIT) que transforma um briefing em YAML ou JSON num vídeo vertical **1080×1920 a 30 fps** — **2D para esporte e movimentação, 3D para terror** — com narração `edge-tts`, cortes amarrados às palavras, legendas, trilha sintetizada e tela final A/B no estilo TikTok.
 
 ## Idioma
 
 | Campo | Valores | Padrão |
 |---|---|---|
-| `lang` | `en` ou `pt-BR` | `en` se omitido; se o texto estiver em português, a detecção automática escolhe `pt-BR` |
-| `language` | `en`, `pt` ou `pt-BR` | aceito como alias de `lang` |
+| `lang` | `en`, `pt-BR`, `es`, `fr`, `de`, `it`, `ja`, `ko`, `zh-CN`, `hi`, `ar`, `ru`, `tr`, `id` | `en` se omitido; o texto também pode ser detectado automaticamente |
+| `language` | os mesmos códigos (e `pt` como alias de `pt-BR`) | aceito como alias de `lang` |
 
 Vozes padrão (com fallback se o edge-tts falhar):
 
@@ -59,6 +59,9 @@ npm run smoke
 # português
 ./bin/render-episode examples/sample-briefing.pt-BR.yaml
 
+# espanhol
+./bin/render-episode examples/sample-briefing.es.yaml
+
 # stills de QA
 ./bin/stills Episode 0.4 30 300 900
 
@@ -68,4 +71,4 @@ npm run smoke
 
 O MP4 vai para `render/<id>.mp4` (nunca para `out/`, `dist/` ou `build/`). Em máquina só com GL por software, o render já usa `--gl=swangle` e `--concurrency=6`. Um episódio de ~80 s leva cerca de 26–30 minutos num box de 8 vCPUs.
 
-O briefing precisa de: `id`, `title`, `series`, `lang` (`en` ou `pt-BR`), `hook`, `caption`, `scenes` (com `env`, `at_word`, `action`) e `choice` (opções A/B e `at_word`). A voz pode ser omitida. Veja os exemplos em `examples/` e o schema em `README.md`.
+O briefing precisa de: `id`, `title`, `series`, `lang` (inglês por padrão; também pt-BR, espanhol e o restante do registro), `hook`, `caption`, `scenes` (com `env`, `at_word`, `action`) e `choice` (opções A/B e `at_word`). A voz pode ser omitida. Veja os exemplos em `examples/` e o schema em `README.md`.

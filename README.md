@@ -1,13 +1,13 @@
 # Vertical Episode Render Kit
 
-A self-contained, MIT-licensed pipeline that turns a YAML or JSON story briefing into a vertical **1080×1920 @ 30 fps** 3D episode MP4 with auto-fitted `edge-tts` narration, word-locked scene cuts, lip sync, procedural score, and TikTok-safe captions and A/B end cards.
+A self-contained, MIT-licensed pipeline that turns a YAML or JSON story briefing into a vertical **1080×1920 @ 30 fps** episode MP4 — **2D cartoon for sports and high-motion niches, 3D for horror** — with auto-fitted `edge-tts` narration, word-locked scene cuts, lip sync, procedural score, and TikTok-safe captions and A/B end cards.
 
 
 ## Languages (English first, plus a full registry)
 
 English (`lang: en`, default) is the primary market. Portuguese (`pt-BR`) stays first-class, and the kit also ships Spanish (`es`, `es-MX`), French, German, Italian, Japanese, Korean, Simplified Chinese, Hindi, Arabic (RTL captions), Russian, Turkish, and Indonesian. Set `lang` in the briefing, or omit it and the script is auto-detected. `language` is an accepted alias.
 
-Each language has verified edge-tts voices with fallbacks (see the table in `SKILL.md`), UI strings (A/B card, “Comment A or B”, etc.), and caption rules: Latin word wrapping, CJK character splitting + Noto Sans CJK fonts, Devanagari, Cyrillic, and RTL Arabic. Voices that never returned audio on this box are dropped or marked flaky.
+Each language has verified edge-tts voices with fallbacks (see the table in `SKILL.md`), UI strings (A/B card, “Comment A or B”, etc.), and caption rules: Latin word wrapping, CJK character splitting + Noto Sans CJK fonts, Devanagari, Cyrillic, and RTL Arabic. Voices that never returned audio during testing are dropped or marked flaky.
 
 Sample briefings: `examples/sample-briefing.yaml` (en), `examples/sample-briefing.pt-BR.yaml`, `examples/sample-briefing.es.yaml`.
 
@@ -30,7 +30,7 @@ Examples:
 ```bash
 ./bin/render-episode examples/sample-briefing.yaml         # English football → 2D (auto)
 ./bin/render-episode examples/sample-briefing.pt-BR.yaml
-./bin/render-episode examples/sample-briefing.es.yaml   # Portuguese football → 2D (auto)
+./bin/render-episode examples/sample-briefing.es.yaml    # Spanish football → 2D (auto)
 ./bin/render-episode examples/sample-horror.yaml           # horror → 3D (auto)
 ```
 
@@ -86,7 +86,7 @@ Render a sample episode (English is the default example; a Portuguese briefing i
 ```bash
 ./bin/render-episode examples/sample-briefing.yaml         # English
 ./bin/render-episode examples/sample-briefing.pt-BR.yaml
-./bin/render-episode examples/sample-briefing.es.yaml   # Portuguese (pt-BR)
+./bin/render-episode examples/sample-briefing.es.yaml    # Spanish (es)
 
 ```
 
@@ -124,7 +124,7 @@ ffmpeg -i render/lucas-ep1-signal.mp4 -vf "blackdetect=d=0.3:pix_th=0.05" -an -f
 id: lucas-ep1-signal
 title: "EP. 1 — The Signal"
 series: "YOU DECIDE — Lucas, 17"
-lang: en              # en | pt-BR  (or omit to auto-detect; `language` is also accepted)
+lang: en              # en | pt-BR | es | fr | de | it | ja | ko | zh-CN | hi | ar | ru | tr | id  (or omit to auto-detect; `language` is also accepted)
 style: auto           # 2d | 3d | auto  (auto: horror→3d, sports/everything else→2d)
 niche: sports         # optional hint for auto (e.g. horror, sports)
 hook: "YOU CHOSE B... and the stadium lights died."
