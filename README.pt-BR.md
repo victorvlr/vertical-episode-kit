@@ -2,6 +2,9 @@
 
 A skill é pensada primeiro para o mercado **inglês**, mas funciona também em **português (pt-BR)**. O idioma sai do campo `lang` do briefing (ou é detectado automaticamente pelo texto). O README principal, em inglês, tem o schema completo, os tempos de render e os créditos.
 
+
+O inglês continua sendo o mercado principal; o português (`pt-BR`) segue como idioma de primeira classe, junto com um registro maior (es, fr, de, it, ja, ko, zh-CN, hi, ar com legendas RTL, ru, tr, id). Regras de qualidade do personagem 2D e os portões `./bin/qa` estão documentados em inglês no `SKILL.md` e no `README.md`.
+
 ## O que é
 
 Uma skill open source (licença MIT) que transforma um briefing em YAML ou JSON num vídeo vertical **1080×1920 a 30 fps**, com narração `edge-tts`, cortes amarrados às palavras, legendas, trilha sintetizada, personagens 3D e tela final A/B no estilo TikTok.

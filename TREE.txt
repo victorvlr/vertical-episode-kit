@@ -1,71 +1,78 @@
-skill-render-episodios/
-├── bin/
-│   ├── from-trend  (1118 bytes)
-│   ├── render-episode  (2019 bytes)
-│   ├── smoke  (765 bytes)
-│   └── stills  (449 bytes)
-├── examples/
-│   ├── sample-briefing.pt-BR.yaml  (2020 bytes)
-│   ├── sample-briefing.yaml  (2017 bytes)
-│   ├── sample-horror.yaml  (1283 bytes)
-│   └── trends.json  (564 bytes)
-├── public/
-├── qa/
-│   ├── sample-en-2d-10s.mp4  (989918 bytes)
-│   ├── sample-en-2d-f30.png  (104684 bytes)
-│   ├── sample-en-8s.mp4  (762561 bytes)
-│   ├── sample-en-f30.png  (41829 bytes)
-│   ├── sample-pt-BR-2d-f30.png  (109708 bytes)
-│   └── sample-pt-BR-f30.png  (45218 bytes)
-├── scripts/
-│   ├── fetch-assets.sh  (2193 bytes)
-│   ├── narrar  (10147 bytes)
-│   └── trilha.py  (4168 bytes)
-├── src/
-│   ├── episodes/
-│   │   ├── Episode.tsx  (490 bytes)
-│   │   ├── Episode2D.tsx  (11157 bytes)
-│   │   └── Episode3D.tsx  (5074 bytes)
-│   ├── kit/
-│   │   ├── CameraRig.tsx  (2716 bytes)
-│   │   ├── Envs.tsx  (8024 bytes)
-│   │   ├── narracao.ts  (2076 bytes)
-│   │   ├── Personagem.tsx  (8499 bytes)
-│   │   ├── PostFX.tsx  (1109 bytes)
-│   │   ├── Spot.tsx  (1297 bytes)
-│   │   ├── UI.tsx  (7077 bytes)
-│   │   └── Warmup.tsx  (439 bytes)
-│   ├── kit2d/
-│   │   ├── Character.tsx  (19398 bytes)
-│   │   ├── math.ts  (1005 bytes)
-│   │   └── Stage.tsx  (10615 bytes)
-│   ├── plugins/
-│   │   ├── index.ts  (849 bytes)
-│   │   ├── manual.ts  (1998 bytes)
-│   │   └── stub-tiktok.ts  (1277 bytes)
-│   ├── compile-script.ts  (1913 bytes)
-│   ├── i18n.ts  (2898 bytes)
-│   ├── index.ts  (109 bytes)
-│   ├── Root.tsx  (2034 bytes)
-│   ├── schema.ts  (6600 bytes)
-│   └── style.ts  (2211 bytes)
-├── tests/
-│   └── pipeline.test.ts  (7774 bytes)
-├── .gitignore  (167 bytes)
-├── ASSETS.md  (1671 bytes)
-├── CHANGES-from-gemini.md  (1534 bytes)
-├── LICENSE  (1097 bytes)
-├── package-lock.json  (169358 bytes)
-├── package.json  (1114 bytes)
-├── README.md  (5666 bytes)
-├── README.pt-BR.md  (3267 bytes)
-├── remotion.config.ts  (162 bytes)
-├── ROADMAP.md  (2748 bytes)
-├── SKILL.md  (3466 bytes)
-├── TREE.txt  (2771 bytes)
-└── tsconfig.json  (525 bytes)
-
-Notes:
-- node_modules/, .git/, .venv/ omitted.
-- public/models/, public/anims/, and generated narration audio omitted.
-- QA stills and clips under qa/ are included.
+.gitignore
+.venv/.gitignore
+ASSETS.md
+CHANGES-from-gemini.md
+LICENSE
+README.md
+README.pt-BR.md
+ROADMAP.md
+SKILL.md
+TREE.txt
+bin/from-trend
+bin/qa
+bin/render-episode
+bin/smoke
+bin/stills
+examples/sample-briefing.es.yaml
+examples/sample-briefing.pt-BR.yaml
+examples/sample-briefing.yaml
+examples/sample-horror.yaml
+examples/trends.json
+package-lock.json
+package.json
+qa/sample-en-2d-10s.mp4
+qa/sample-en-2d-f30.png
+qa/sample-en-8s.mp4
+qa/sample-en-f30.png
+qa/sample-pt-BR-2d-f30.png
+qa/sample-pt-BR-f30.png
+remotion.config.ts
+scripts/__pycache__/narrarcpython-313.pyc
+scripts/fetch-assets.sh
+scripts/narrar
+scripts/trilha.py
+scripts/voices.json
+src/Root.tsx
+src/compile-script.ts
+src/episodes/Episode.tsx
+src/episodes/Episode2D.tsx
+src/episodes/Episode3D.tsx
+src/i18n.ts
+src/index.ts
+src/kit/CameraRig.tsx
+src/kit/Envs.tsx
+src/kit/Personagem.tsx
+src/kit/PostFX.tsx
+src/kit/Spot.tsx
+src/kit/UI.tsx
+src/kit/Warmup.tsx
+src/kit/layout.ts
+src/kit/narracao.ts
+src/kit2d/Character.tsx
+src/kit2d/LanguagePreview.tsx
+src/kit2d/PosePreview.tsx
+src/kit2d/Stage.tsx
+src/kit2d/math.ts
+src/kit2d/pose.ts
+src/kit2d/proportions.ts
+src/plugins/index.ts
+src/plugins/manual.ts
+src/plugins/stub-tiktok.ts
+src/qa/assets.ts
+src/qa/audio.ts
+src/qa/captions.ts
+src/qa/character.ts
+src/qa/cli.ts
+src/qa/code.ts
+src/qa/framing.ts
+src/qa/index.ts
+src/qa/sync.ts
+src/qa/types.ts
+src/schema.ts
+src/style.ts
+tests/captions.test.ts
+tests/character.test.ts
+tests/languages.test.ts
+tests/pipeline.test.ts
+tests/qa.test.ts
+tsconfig.json

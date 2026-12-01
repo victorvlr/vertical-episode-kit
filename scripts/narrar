@@ -3,10 +3,9 @@
 Synthesize episode narration with edge-tts, auto-fitting speech rate to 70-90s (target 80-82s).
 Writes narracao.mp3, narracao.wav (via ffmpeg), and narracao.json.
 
-Voices are tried in fallback order:
-  en    -> en-US-GuyNeural, en-US-ChristopherNeural, en-US-AndrewNeural
-  pt-BR -> pt-BR-AntonioNeural, pt-BR-FranciscaNeural
-Each voice is retried a few times on empty audio or missing word timings.
+Voices come from scripts/voices.json (the TypeScript language registry).
+Each voice is retried a few times on empty audio or missing word timings;
+if a voice still fails, the next fallback is tried. Dropped voices are never used.
 """
 
 import argparse
@@ -18,19 +17,22 @@ from pathlib import Path
 
 import edge_tts
 
-VOICE_ALIASES = {
-    "antonio": "pt-BR-AntonioNeural",
-    "francisca": "pt-BR-FranciscaNeural",
-    "guy": "en-US-GuyNeural",
-    "christopher": "en-US-ChristopherNeural",
-    "andrew": "en-US-AndrewNeural",
-}
+VOICES_PATH = Path(__file__).resolve().parent / "voices.json"
+_VOICES = json.loads(VOICES_PATH.read_text(encoding="utf-8"))
 
-VOICE_FALLBACKS = {
-    "en": ["en-US-GuyNeural", "en-US-ChristopherNeural", "en-US-AndrewNeural"],
-    "pt-BR": ["pt-BR-AntonioNeural", "pt-BR-FranciscaNeural"],
-    "pt": ["pt-BR-AntonioNeural", "pt-BR-FranciscaNeural"],
-}
+VOICE_FALLBACKS: dict[str, list[str]] = {}
+VOICE_ALIASES: dict[str, str] = {}
+LANG_ALIASES: dict[str, str] = {}
+for _id, _entry in _VOICES["languages"].items():
+    VOICE_FALLBACKS[_id] = list(_entry["voices"])
+    LANG_ALIASES[_id.lower()] = _id
+    for _alias in _entry.get("aliases") or []:
+        LANG_ALIASES[str(_alias).lower()] = _id
+    for _voice in _entry["voices"]:
+        short = _voice.split("-")[-1].replace("Neural", "").lower()
+        VOICE_ALIASES.setdefault(short, _voice)
+
+DROPPED_VOICES = {item["voice"] for item in _VOICES.get("dropped") or []}
 
 MIN_DURATION = 70.0
 MAX_DURATION = 90.0
@@ -39,11 +41,10 @@ TARGET_DURATION = 81.0
 
 def normalize_lang(value: str) -> str:
     key = (value or "en").strip().lower().replace("_", "-")
-    if key in {"en", "en-us", "en-gb", "english"}:
-        return "en"
-    if key in {"pt", "pt-br", "portuguese", "portugues", "português"}:
-        return "pt-BR"
-    raise SystemExit(f"Unknown language {value!r}. Use en or pt-BR.")
+    if key in LANG_ALIASES:
+        return LANG_ALIASES[key]
+    known = ", ".join(VOICE_FALLBACKS)
+    raise SystemExit(f"Unknown language {value!r}. Use one of: {known}.")
 
 
 def resolve_voice(voice: str, language: str) -> str:
@@ -53,15 +54,19 @@ def resolve_voice(voice: str, language: str) -> str:
     key = raw.lower()
     if key in VOICE_ALIASES:
         return VOICE_ALIASES[key]
-    if raw.startswith("pt-BR-") or raw.startswith("pt-") or raw.startswith("en-"):
+    if "Neural" in raw or raw in {v for vs in VOICE_FALLBACKS.values() for v in vs}:
+        if raw in DROPPED_VOICES:
+            print(f"[narrar] {raw} is dropped (never returned audio); using language default")
+            return VOICE_FALLBACKS[language][0]
         return raw
     return VOICE_FALLBACKS[language][0]
 
 
 def voice_candidates(voice: str, language: str) -> list[str]:
     primary = resolve_voice(voice, language)
-    rest = [v for v in VOICE_FALLBACKS[language] if v != primary]
-    return [primary] + rest
+    rest = [v for v in VOICE_FALLBACKS[language] if v != primary and v not in DROPPED_VOICES]
+    chain = [primary] + rest
+    return [v for v in chain if v not in DROPPED_VOICES] or list(VOICE_FALLBACKS[language])
 
 
 def split_glued_tokens(words: list[dict]) -> list[dict]:

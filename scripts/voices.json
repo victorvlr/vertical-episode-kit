@@ -1,0 +1,235 @@
+{
+  "languages": {
+    "en": {
+      "name": "English (US)",
+      "aliases": [
+        "en",
+        "en-us",
+        "en-gb",
+        "en-au",
+        "english"
+      ],
+      "voices": [
+        "en-US-GuyNeural",
+        "en-US-ChristopherNeural",
+        "en-US-AndrewNeural"
+      ]
+    },
+    "pt-BR": {
+      "name": "Portuguese (Brazil)",
+      "aliases": [
+        "pt",
+        "pt-br",
+        "portuguese",
+        "portugues",
+        "português"
+      ],
+      "voices": [
+        "pt-BR-AntonioNeural",
+        "pt-BR-FranciscaNeural"
+      ]
+    },
+    "es": {
+      "name": "Spanish (Spain)",
+      "aliases": [
+        "es",
+        "es-es",
+        "spanish",
+        "español",
+        "espanol"
+      ],
+      "voices": [
+        "es-ES-AlvaroNeural",
+        "es-ES-ElviraNeural",
+        "es-MX-JorgeNeural",
+        "es-MX-DaliaNeural"
+      ]
+    },
+    "es-MX": {
+      "name": "Spanish (Mexico)",
+      "aliases": [
+        "es-mx",
+        "es-419",
+        "mexican",
+        "español-mx"
+      ],
+      "voices": [
+        "es-MX-JorgeNeural",
+        "es-MX-DaliaNeural",
+        "es-ES-AlvaroNeural",
+        "es-ES-ElviraNeural"
+      ]
+    },
+    "fr-FR": {
+      "name": "French (France)",
+      "aliases": [
+        "fr",
+        "fr-fr",
+        "french",
+        "français",
+        "francais"
+      ],
+      "voices": [
+        "fr-FR-HenriNeural",
+        "fr-FR-DeniseNeural"
+      ]
+    },
+    "de-DE": {
+      "name": "German (Germany)",
+      "aliases": [
+        "de",
+        "de-de",
+        "german",
+        "deutsch"
+      ],
+      "voices": [
+        "de-DE-ConradNeural",
+        "de-DE-AmalaNeural",
+        "de-DE-KatjaNeural"
+      ]
+    },
+    "it-IT": {
+      "name": "Italian (Italy)",
+      "aliases": [
+        "it",
+        "it-it",
+        "italian",
+        "italiano"
+      ],
+      "voices": [
+        "it-IT-DiegoNeural",
+        "it-IT-IsabellaNeural",
+        "it-IT-ElsaNeural"
+      ]
+    },
+    "ja-JP": {
+      "name": "Japanese",
+      "aliases": [
+        "ja",
+        "ja-jp",
+        "jp",
+        "japanese",
+        "nihongo"
+      ],
+      "voices": [
+        "ja-JP-KeitaNeural",
+        "ja-JP-NanamiNeural"
+      ]
+    },
+    "ko-KR": {
+      "name": "Korean",
+      "aliases": [
+        "ko",
+        "ko-kr",
+        "kr",
+        "korean"
+      ],
+      "voices": [
+        "ko-KR-InJoonNeural",
+        "ko-KR-SunHiNeural"
+      ]
+    },
+    "zh-CN": {
+      "name": "Chinese (Simplified)",
+      "aliases": [
+        "zh",
+        "zh-cn",
+        "zh-hans",
+        "zh-sg",
+        "chinese",
+        "mandarin"
+      ],
+      "voices": [
+        "zh-CN-YunxiNeural",
+        "zh-CN-XiaoxiaoNeural",
+        "zh-CN-YunyangNeural"
+      ]
+    },
+    "hi-IN": {
+      "name": "Hindi (India)",
+      "aliases": [
+        "hi",
+        "hi-in",
+        "hindi"
+      ],
+      "voices": [
+        "hi-IN-SwaraNeural",
+        "hi-IN-MadhurNeural"
+      ]
+    },
+    "ar": {
+      "name": "Arabic",
+      "aliases": [
+        "ar",
+        "ar-sa",
+        "ar-eg",
+        "ar-ae",
+        "arabic"
+      ],
+      "voices": [
+        "ar-SA-HamedNeural",
+        "ar-SA-ZariyahNeural",
+        "ar-EG-SalmaNeural",
+        "ar-EG-ShakirNeural"
+      ]
+    },
+    "ru-RU": {
+      "name": "Russian",
+      "aliases": [
+        "ru",
+        "ru-ru",
+        "russian"
+      ],
+      "voices": [
+        "ru-RU-DmitryNeural",
+        "ru-RU-SvetlanaNeural"
+      ]
+    },
+    "tr-TR": {
+      "name": "Turkish",
+      "aliases": [
+        "tr",
+        "tr-tr",
+        "turkish",
+        "türkçe",
+        "turkce"
+      ],
+      "voices": [
+        "tr-TR-AhmetNeural",
+        "tr-TR-EmelNeural"
+      ]
+    },
+    "id-ID": {
+      "name": "Indonesian",
+      "aliases": [
+        "id",
+        "id-id",
+        "indonesian",
+        "bahasa"
+      ],
+      "voices": [
+        "id-ID-ArdiNeural",
+        "id-ID-GadisNeural"
+      ]
+    }
+  },
+  "dropped": [
+    {
+      "voice": "fr-FR-AlainNeural",
+      "status": "dropped",
+      "detail": "NoAudioReceived on every probe (3/3). Not used as a fallback."
+    }
+  ],
+  "flaky": [
+    {
+      "voice": "hi-IN-MadhurNeural",
+      "status": "flaky",
+      "detail": "NoAudioReceived on 2/3 probes; succeeded on retry. Last-resort Hindi fallback after Swara."
+    },
+    {
+      "voice": "ar-EG-ShakirNeural",
+      "status": "flaky",
+      "detail": "NoAudioReceived on 2/3 probes; succeeded on retry. Last-resort Arabic fallback."
+    }
+  ]
+}

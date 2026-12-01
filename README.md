@@ -3,28 +3,13 @@
 A self-contained, MIT-licensed pipeline that turns a YAML or JSON story briefing into a vertical **1080×1920 @ 30 fps** 3D episode MP4 with auto-fitted `edge-tts` narration, word-locked scene cuts, lip sync, procedural score, and TikTok-safe captions and A/B end cards.
 
 
-## Languages (English first, Portuguese too)
+## Languages (English first, plus a full registry)
 
-The skill is built for the **English** market first, and also works in **Brazilian Portuguese**. Pick the language in the briefing (or let the compiler detect it from the script text):
+English (`lang: en`, default) is the primary market. Portuguese (`pt-BR`) stays first-class, and the kit also ships Spanish (`es`, `es-MX`), French, German, Italian, Japanese, Korean, Simplified Chinese, Hindi, Arabic (RTL captions), Russian, Turkish, and Indonesian. Set `lang` in the briefing, or omit it and the script is auto-detected. `language` is an accepted alias.
 
-| Field | Values | Default |
-|---|---|---|
-| `lang` | `en` or `pt-BR` | `en` if omitted (also auto-detected from hook, narration, and caption) |
-| `language` | `en`, `pt`, or `pt-BR` | accepted as an alias of `lang` |
+Each language has verified edge-tts voices with fallbacks (see the table in `SKILL.md`), UI strings (A/B card, “Comment A or B”, etc.), and caption rules: Latin word wrapping, CJK character splitting + Noto Sans CJK fonts, Devanagari, Cyrillic, and RTL Arabic. Voices that never returned audio on this box are dropped or marked flaky.
 
-Default voices, with automatic fallback if edge-tts returns no audio or no word timings:
-
-* English: `en-US-GuyNeural`, then `en-US-ChristopherNeural`, then `en-US-AndrewNeural`
-* Portuguese: `pt-BR-AntonioNeural`, then `pt-BR-FranciscaNeural`
-
-UI strings (A/B card CTA, option labels, default question) live in `src/i18n.ts` and follow `lang`. Caption timing uses edge-tts `WordBoundary` events in both languages.
-
-Examples:
-
-```bash
-./bin/render-episode examples/sample-briefing.yaml        # English
-./bin/render-episode examples/sample-briefing.pt-BR.yaml  # Portuguese
-```
+Sample briefings: `examples/sample-briefing.yaml` (en), `examples/sample-briefing.pt-BR.yaml`, `examples/sample-briefing.es.yaml`.
 
 
 ## Style: 2D for sports, 3D for horror
@@ -44,9 +29,19 @@ Examples:
 
 ```bash
 ./bin/render-episode examples/sample-briefing.yaml         # English football → 2D (auto)
-./bin/render-episode examples/sample-briefing.pt-BR.yaml   # Portuguese football → 2D (auto)
+./bin/render-episode examples/sample-briefing.pt-BR.yaml
+./bin/render-episode examples/sample-briefing.es.yaml   # Portuguese football → 2D (auto)
 ./bin/render-episode examples/sample-horror.yaml           # horror → 3D (auto)
 ```
+
+
+## Character quality rules
+
+The 2D character is locked to 7-heads-tall proportions, with hard knee/elbow limits clamped inside the rig (knees only bend forward). A runtime pose validator runs on every rendered frame and **fails the render** if a joint, limb length, head/body ratio, or standing foot-plant is illegal. Tests cover every action a briefing can request. See `SKILL.md` for the full rules future agents must keep.
+
+## Quality gates
+
+`./bin/qa --profile smoke` (also part of `npm run smoke`) and `./bin/qa --profile full --ep-dir public/ep` (run automatically by `./bin/render-episode`) fail closed on caption glue/overflow/safe-area/language errors, word-locked cuts that miss the narration, framing issues (including the old 3D camera-at-the-ground bug), silent or out-of-range audio, music louder than speech, missing or escaped 3D assets, leftover Markdown/broken TypeScript from a bad extract, and illegal 2D poses. Details and the language table live in `SKILL.md`.
 
 ## Prerequisites
 
@@ -90,7 +85,8 @@ Render a sample episode (English is the default example; a Portuguese briefing i
 
 ```bash
 ./bin/render-episode examples/sample-briefing.yaml         # English
-./bin/render-episode examples/sample-briefing.pt-BR.yaml   # Portuguese (pt-BR)
+./bin/render-episode examples/sample-briefing.pt-BR.yaml
+./bin/render-episode examples/sample-briefing.es.yaml   # Portuguese (pt-BR)
 
 ```
 

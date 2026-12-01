@@ -1,0 +1,54 @@
+id: lucas-ep1-senal
+title: "EP. 1 — El penalti a oscuras"
+series: "TÚ DECIDES — Lucas, 17"
+lang: es
+style: auto
+niche: sports
+hook: "ELEGISTE B... y las luces del estadio se apagaron dos segundos antes del penalti."
+caption: "EP. 1 — El penalti a oscuras. ¿Lanzarías? #tudecides #futbol #historia"
+scenes:
+  - id: stadium
+    env: stadium
+    at_word: "ELEGISTE"
+    occurrence: 1
+    action: idle
+    power: 1
+    notes: "focos, grada, punto de penalti"
+    narration: >
+      Cuarenta mil personas gritaban el nombre de Lucas bajo la lluvia. Tenía diecisiete
+      años, llevaba una camiseta prestada y estaba a once metros de la portería más
+      importante de su vida. El ojeador de la primera fila sostenía un contrato de
+      cincuenta mil dólares. Entonces el transformador detrás de la grada sur estalló
+      con un destello cegador.
+  - id: hallway
+    env: hallway
+    at_word: "transformador"
+    occurrence: 1
+    action: walk
+    notes: "túnel parpadeante, el entrenador grita"
+    narration: >
+      Cinco minutos después, en el túnel parpadeante bajo las gradas, su entrenador
+      le agarró el hombro y le susurró que la luz seguiría cortada diez minutos.
+      El árbitro ya preguntaba si Lucas quería aplazar el lanzamiento hasta mañana
+      o terminar ahora con las luces del generador de emergencia.
+  - id: street
+    env: street
+    at_word: "generador"
+    occurrence: 1
+    action: jog
+    rain: true
+    notes: "calle mojada a la salida del estadio"
+    narration: >
+      Fuera de la verja de hierro, la lluvia golpeaba el asfalto bajo una sola farola
+      amarilla. Lucas sabía que el ojeador tenía un vuelo a medianoche. Si el partido
+      pasaba a mañana, aquel contrato desaparecería para siempre. Pero si fallaba en
+      la penumbra, todo el barrio recordaría solo el error.
+choice:
+  question: "¿QUÉ HACE LUCAS?"
+  a: "Lanzar el penalti con las luces de emergencia"
+  b: "Esperar a mañana y arriesgarse a perder al ojeador"
+  at_word: "Opción"
+impacts: []
+impacts_at_words:
+  - "estalló"
+  - "desaparecería"

@@ -1,6 +1,8 @@
 import React from "react";
 import { Composition, staticFile } from "remotion";
 import { Episode, EpisodeProps } from "./episodes/Episode";
+import { PosePreview, PosePreviewProps } from "./kit2d/PosePreview";
+import { LanguagePreview, LanguagePreviewProps } from "./kit2d/LanguagePreview";
 import { Briefing } from "./schema";
 import { Narracao } from "./kit/narracao";
 
@@ -68,6 +70,24 @@ export const RemotionRoot: React.FC = () => {
             } as EpisodeProps,
           };
         }}
+      />
+      <Composition
+        id="PosePreview"
+        component={PosePreview}
+        width={1080}
+        height={1920}
+        fps={30}
+        durationInFrames={60}
+        defaultProps={{ action: "idle" } satisfies PosePreviewProps}
+      />
+      <Composition
+        id="LanguagePreview"
+        component={LanguagePreview}
+        width={1080}
+        height={1920}
+        fps={30}
+        durationInFrames={30}
+        defaultProps={{ lang: "es" } satisfies LanguagePreviewProps}
       />
     </>
   );
