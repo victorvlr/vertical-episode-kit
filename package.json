@@ -12,7 +12,8 @@
     "typecheck": "tsc --noEmit",
     "smoke": "./bin/smoke",
     "render": "./bin/render-episode examples/sample-briefing.yaml",
-    "studio": "npx remotion studio src/index.ts"
+    "studio": "npx remotion studio src/index.ts",
+    "qa": "./bin/qa"
   },
   "dependencies": {
     "@react-three/fiber": "9.8.2",

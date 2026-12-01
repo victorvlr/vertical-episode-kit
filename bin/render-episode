@@ -52,7 +52,10 @@ fi
   --impacts "$IMPACTS_CSV" \
   $RAIN_FLAG
 
-# 5 & 6. Render 1080x1920 @ 30fps MP4 into render/
+# 5. Pre-render quality gates (captions, sync, audio, assets, code, character, framing)
+./bin/qa --profile full --ep-dir public/ep --skip-tsc
+
+# 6. Render 1080x1920 @ 30fps MP4 into render/
 OUT_MP4="render/${EP_ID}.mp4"
 nice -n 19 npx remotion render src/index.ts Episode "$OUT_MP4" \
   --gl=swangle \
@@ -60,3 +63,6 @@ nice -n 19 npx remotion render src/index.ts Episode "$OUT_MP4" \
   --props='{"qualidade":"rapida"}'
 
 echo "[render-episode] Rendered ${OUT_MP4}"
+
+# 7. Post-render gate: the MP4 must exist
+./bin/qa --profile post --ep-dir public/ep --mp4 "${OUT_MP4}" --skip-tsc
