@@ -28,6 +28,7 @@ export {
   assertAllActionsValid,
   assertPose,
   buildSkeleton,
+  centerOfMass,
   clampJoints,
   isStandingAction,
   jointsForAction,
@@ -42,9 +43,11 @@ export {
   poseWalk,
   sampleAction,
   sampleKnownPoses,
+  spineTilt,
+  supportBounds,
   validatePose,
 } from "./pose";
-export { HEAD_RATIO, JOINT_LIMITS, PROPORTIONS } from "./proportions";
+export { BALANCED_STANCES, HEAD_RATIO, JOINT_LIMITS, POSTURE_LIMITS, PROPORTIONS } from "./proportions";
 
 /** Original fictional kit — not based on any real club. No crest or logo. */
 export type Kit = {
@@ -96,37 +99,79 @@ export type Hair = "wave" | "short" | "buzz";
 
 const OUTLINE = "#141018";
 
-function taperedPath(a: Pt, b: Pt, w1: number, w2: number): string {
-  const dx = b.x - a.x;
-  const dy = b.y - a.y;
-  const len = Math.hypot(dx, dy) || 1;
-  const nx = -dy / len;
-  const ny = dx / len;
-  const x1 = a.x + nx * (w1 / 2);
-  const y1 = a.y + ny * (w1 / 2);
-  const x2 = a.x - nx * (w1 / 2);
-  const y2 = a.y - ny * (w1 / 2);
-  const x3 = b.x - nx * (w2 / 2);
-  const y3 = b.y - ny * (w2 / 2);
-  const x4 = b.x + nx * (w2 / 2);
-  const y4 = b.y + ny * (w2 / 2);
-  return `M${x1.toFixed(2)} ${y1.toFixed(2)} L${x2.toFixed(2)} ${y2.toFixed(2)} L${x3.toFixed(2)} ${y3.toFixed(2)} L${x4.toFixed(2)} ${y4.toFixed(2)} Z`;
+/** Hard off: joint balls / mannequin markers must never be drawn. */
+export const DRAW_JOINT_MARKERS = false;
+
+function lerpPt(a: Pt, b: Pt, t: number): Pt {
+  return { x: a.x + (b.x - a.x) * t, y: a.y + (b.y - a.y) * t };
 }
 
-const TaperedBone: React.FC<{
-  a: Pt;
-  b: Pt;
-  w1: number;
-  w2: number;
+/**
+ * Continuous tapered capsule through a chain of joints.
+ * End caps are path arcs — never independent circles at the joints.
+ */
+export function bentLimbPath(points: Pt[], widths: number[]): string {
+  if (points.length < 2 || widths.length !== points.length) return "";
+  const at = <T,>(arr: T[], i: number, label: string): T => {
+    const v = arr[i];
+    if (v === undefined) throw new Error(`bentLimbPath missing ${label}[${i}]`);
+    return v;
+  };
+  const n = points.length;
+  const segs: { nx: number; ny: number }[] = [];
+  for (let i = 0; i < n - 1; i++) {
+    const a = at(points, i, "points");
+    const b = at(points, i + 1, "points");
+    const dx = b.x - a.x;
+    const dy = b.y - a.y;
+    const len = Math.hypot(dx, dy) || 1;
+    segs.push({ nx: -dy / len, ny: dx / len });
+  }
+  const left: Pt[] = [];
+  const right: Pt[] = [];
+  for (let i = 0; i < n; i++) {
+    let nx: number;
+    let ny: number;
+    if (i === 0) {
+      const s = at(segs, 0, "segs");
+      nx = s.nx;
+      ny = s.ny;
+    } else if (i === n - 1) {
+      const s = at(segs, n - 2, "segs");
+      nx = s.nx;
+      ny = s.ny;
+    } else {
+      const prev = at(segs, i - 1, "segs");
+      const next = at(segs, i, "segs");
+      nx = prev.nx + next.nx;
+      ny = prev.ny + next.ny;
+      const len = Math.hypot(nx, ny) || 1;
+      nx /= len;
+      ny /= len;
+    }
+    const w = at(widths, i, "widths") / 2;
+    const pt = at(points, i, "points");
+    left.push({ x: pt.x + nx * w, y: pt.y + ny * w });
+    right.push({ x: pt.x - nx * w, y: pt.y - ny * w });
+  }
+  const fmt = (p: Pt) => `${p.x.toFixed(2)} ${p.y.toFixed(2)}`;
+  let d = `M${fmt(at(left, 0, "left"))}`;
+  for (let i = 1; i < n; i++) d += ` L${fmt(at(left, i, "left"))}`;
+  const rEnd = at(widths, n - 1, "widths") / 2;
+  d += ` A${rEnd.toFixed(2)} ${rEnd.toFixed(2)} 0 0 1 ${fmt(at(right, n - 1, "right"))}`;
+  for (let i = n - 2; i >= 0; i--) d += ` L${fmt(at(right, i, "right"))}`;
+  const rStart = at(widths, 0, "widths") / 2;
+  d += ` A${rStart.toFixed(2)} ${rStart.toFixed(2)} 0 0 1 ${fmt(at(left, 0, "left"))} Z`;
+  return d;
+}
+
+const BentLimb: React.FC<{
+  points: Pt[];
+  widths: number[];
   fill: string;
   stroke?: string;
-  caps?: boolean;
-}> = ({ a, b, w1, w2, fill, stroke = OUTLINE, caps = true }) => (
-  <g>
-    <path d={taperedPath(a, b, w1, w2)} fill={fill} stroke={stroke} strokeWidth={3} strokeLinejoin="round" />
-    {caps && <circle cx={a.x} cy={a.y} r={w1 / 2} fill={fill} stroke={stroke} strokeWidth={3} />}
-    {caps && <circle cx={b.x} cy={b.y} r={w2 / 2} fill={fill} stroke={stroke} strokeWidth={3} />}
-  </g>
+}> = ({ points, widths, fill, stroke = OUTLINE }) => (
+  <path d={bentLimbPath(points, widths)} fill={fill} stroke={stroke} strokeWidth={3} strokeLinejoin="round" />
 );
 
 const Boot: React.FC<{
@@ -134,14 +179,15 @@ const Boot: React.FC<{
   shinAngle: number;
   footAdj: number;
   side: "left" | "right";
+  facing: number;
   color: string;
-}> = ({ ankle, shinAngle, footAdj, side, color }) => {
-  const dir = side === "left" ? -1 : 1;
-  const pitch = clamp(shinAngle * 0.16 + footAdj, -28, 28);
+}> = ({ ankle, shinAngle, footAdj, side, facing, color }) => {
+  // In a 3/4 view both boots point in the facing direction; in front view they point out/forward modestly.
+  const dir = Math.abs(facing) > 0.4 ? (facing >= 0 ? 1 : -1) : side === "left" ? -1 : 1;
+  const pitch = clamp(shinAngle * 0.12 + footAdj, -28, 28);
   const heel = P.heelLength;
   const toe = P.footLength - P.heelLength;
   const h = P.footHeight;
-  // Drawn in a "toes toward +x" local frame, then flipped for the left foot.
   const d = [
     `M ${-heel * 0.35} -5`,
     `L ${-heel} 1`,
@@ -161,18 +207,33 @@ const Boot: React.FC<{
         strokeWidth={4}
         strokeLinecap="round"
       />
-      {/* rounded toe cap, not a spike */}
       <ellipse cx={toe - 2} cy={h * 0.48} rx={8} ry={6.5} fill={color} stroke={OUTLINE} strokeWidth={2} />
     </g>
   );
 };
 
-const Hand: React.FC<{ wrist: Pt; angle: number; skin: string }> = ({ wrist, angle, skin }) => (
-  <g transform={`translate(${wrist.x} ${wrist.y}) rotate(${angle})`}>
-    <ellipse cx={0} cy={P.hand * 0.45} rx={8} ry={11} fill={skin} stroke={OUTLINE} strokeWidth={2.5} />
-    <ellipse cx={7} cy={3} rx={3.4} ry={5.2} fill={skin} stroke={OUTLINE} strokeWidth={2} />
-  </g>
-);
+const Hand: React.FC<{ wrist: Pt; angle: number; skin: string; fist?: boolean }> = ({ wrist, angle, skin, fist }) =>
+  fist ? (
+    <g transform={`translate(${wrist.x} ${wrist.y}) rotate(${angle})`}>
+      <ellipse cx={0} cy={6} rx={9} ry={10} fill={skin} stroke={OUTLINE} strokeWidth={2.5} />
+      <ellipse cx={-5} cy={2} rx={3.2} ry={4.5} fill={skin} stroke={OUTLINE} strokeWidth={1.8} />
+    </g>
+  ) : (
+    <g transform={`translate(${wrist.x} ${wrist.y}) rotate(${angle})`}>
+      <ellipse cx={0} cy={P.hand * 0.45} rx={8} ry={11} fill={skin} stroke={OUTLINE} strokeWidth={2.5} />
+      <ellipse cx={7} cy={3} rx={3.4} ry={5.2} fill={skin} stroke={OUTLINE} strokeWidth={2} />
+    </g>
+  );
+
+const SockBand: React.FC<{ a: Pt; b: Pt; color: string }> = ({ a, b, color }) => {
+  const mid = lerpPt(a, b, 0.48);
+  const ang = (Math.atan2(b.x - a.x, b.y - a.y) * 180) / Math.PI;
+  return (
+    <g transform={`translate(${mid.x} ${mid.y}) rotate(${ang})`}>
+      <rect x={-11} y={-4} width={22} height={8} rx={3} fill={color} />
+    </g>
+  );
+};
 
 export const Character: React.FC<{
   x?: number;
@@ -188,7 +249,7 @@ export const Character: React.FC<{
   flip?: boolean;
   mouth?: number;
   smear?: number;
-  /** When set, standing actions also require both feet on the ground. */
+  /** When set, standing actions also require both feet on the ground and posture gates apply. */
   action?: Action;
   /** Default true: fail the Remotion render if this frame's pose is illegal. */
   validate?: boolean;
@@ -220,13 +281,9 @@ export const Character: React.FC<{
   const skinDark = "#A56A36";
   const skinDeep = "#8B552C";
   const smearDx = smear * 28;
-
-  const a = {
-    lShin: joints.lThigh + joints.lKnee,
-    rShin: joints.rThigh - joints.rKnee,
-    lFore: joints.lArm + joints.lElbow,
-    rFore: joints.rArm - joints.rElbow,
-  };
+  const threeQ = Math.abs(joints.facing) > 0.4;
+  const farDark = threeQ ? skinDark : skin;
+  const fistUp = Math.abs(joints.lArm) > 140 && Math.abs(joints.rArm) > 140;
 
   const eyeOpen = face === "shock" ? 7 : 5.6;
   const mouthPath =
@@ -239,6 +296,65 @@ export const Character: React.FC<{
           : face === "smile"
             ? "M-8 8 Q0 15 8 8"
             : "M-6 9 Q0 12 6 9";
+
+  const leftLeg = (
+    <g>
+      <BentLimb
+        points={[sk.lHip, sk.lKnee, sk.lAnkle]}
+        widths={[P.thighW1, P.thighW2, P.shinW2]}
+        fill={sk.farSide === "left" ? farDark : skin}
+      />
+      {/* sock covers the lower shin; shorts will cover the hip later */}
+      <BentLimb points={[lerpPt(sk.lKnee, sk.lAnkle, 0.12), sk.lAnkle]} widths={[P.shinW1 + 2, P.shinW2 + 1]} fill={kit.socks} />
+      <SockBand a={sk.lKnee} b={sk.lAnkle} color={kit.sockBand} />
+      <Boot ankle={sk.lAnkle} shinAngle={sk.lShinAng} footAdj={joints.lFoot} side="left" facing={joints.facing} color={kit.boots} />
+    </g>
+  );
+  const rightLeg = (
+    <g>
+      <BentLimb
+        points={[sk.rHip, sk.rKnee, sk.rAnkle]}
+        widths={[P.thighW1, P.thighW2, P.shinW2]}
+        fill={sk.farSide === "right" ? farDark : skin}
+      />
+      <BentLimb points={[lerpPt(sk.rKnee, sk.rAnkle, 0.12), sk.rAnkle]} widths={[P.shinW1 + 2, P.shinW2 + 1]} fill={kit.socks} />
+      <SockBand a={sk.rKnee} b={sk.rAnkle} color={kit.sockBand} />
+      <Boot ankle={sk.rAnkle} shinAngle={sk.rShinAng} footAdj={joints.rFoot} side="right" facing={joints.facing} color={kit.boots} />
+    </g>
+  );
+
+  const leftArm = (
+    <g>
+      <BentLimb
+        points={[sk.lShoulder, sk.lElbow, sk.lHand]}
+        widths={[P.upperArmW1, P.upperArmW2, P.forearmW2]}
+        fill={sk.farSide === "left" ? farDark : skin}
+      />
+      <Hand wrist={sk.lHand} angle={sk.lForeAng} skin={sk.farSide === "left" ? farDark : skin} fist={fistUp} />
+      <BentLimb
+        points={[sk.lShoulder, lerpPt(sk.lShoulder, sk.lElbow, 0.42)]}
+        widths={[32, 26]}
+        fill={kit.shirt}
+      />
+    </g>
+  );
+  const rightArm = (
+    <g>
+      <BentLimb
+        points={[sk.rShoulder, sk.rElbow, sk.rHand]}
+        widths={[P.upperArmW1, P.upperArmW2, P.forearmW2]}
+        fill={sk.farSide === "right" ? farDark : skin}
+      />
+      <Hand wrist={sk.rHand} angle={sk.rForeAng} skin={sk.farSide === "right" ? farDark : skin} fist={fistUp} />
+      <BentLimb
+        points={[sk.rShoulder, lerpPt(sk.rShoulder, sk.rElbow, 0.42)]}
+        widths={[32, 26]}
+        fill={kit.shirt}
+      />
+    </g>
+  );
+
+  const shirtHalf = 42;
 
   return (
     <g
@@ -253,9 +369,7 @@ export const Character: React.FC<{
         fill="rgba(0,0,0,0.32)"
       />
 
-      <g
-        transform={`translate(${joints.lean} 0) translate(0 ${P.totalHeight}) scale(${joints.squashX} ${joints.squashY}) translate(0 ${-P.totalHeight})`}
-      >
+      <g transform={`translate(0 ${P.totalHeight}) scale(${joints.squashX} ${joints.squashY}) translate(0 ${-P.totalHeight})`}>
         {smear > 0.15 && (
           <g opacity={clamp(smear, 0, 0.55)} stroke={kit.shirt} strokeWidth={22} strokeLinecap="round" fill="none">
             <line x1={sk.hip.x - smearDx} y1={sk.hip.y - 20} x2={sk.hip.x} y2={sk.hip.y - 20} />
@@ -264,61 +378,84 @@ export const Character: React.FC<{
           </g>
         )}
 
-        {/* legs (thighs under shorts, shins in socks, real boots) */}
-        <TaperedBone a={sk.lHip} b={sk.lKnee} w1={P.thighW1} w2={P.thighW2} fill={skin} />
-        <TaperedBone a={sk.rHip} b={sk.rKnee} w1={P.thighW1} w2={P.thighW2} fill={skin} />
-        <TaperedBone a={sk.lKnee} b={sk.lAnkle} w1={P.shinW1} w2={P.shinW2} fill={kit.socks} />
-        <TaperedBone a={sk.rKnee} b={sk.rAnkle} w1={P.shinW1} w2={P.shinW2} fill={kit.socks} />
-        <circle cx={(sk.lKnee.x + sk.lAnkle.x) / 2} cy={(sk.lKnee.y + sk.lAnkle.y) / 2} r={5} fill={kit.sockBand} />
-        <circle cx={(sk.rKnee.x + sk.rAnkle.x) / 2} cy={(sk.rKnee.y + sk.rAnkle.y) / 2} r={5} fill={kit.sockBand} />
-        <Boot ankle={sk.lAnkle} shinAngle={a.lShin} footAdj={joints.lFoot} side="left" color={kit.boots} />
-        <Boot ankle={sk.rAnkle} shinAngle={a.rShin} footAdj={joints.rFoot} side="right" color={kit.boots} />
+        {threeQ ? (
+          <>
+            {sk.farSide === "right" ? rightArm : leftArm}
+            {sk.farSide === "right" ? rightLeg : leftLeg}
+            {sk.farSide === "right" ? leftLeg : rightLeg}
+          </>
+        ) : (
+          <>
+            {leftLeg}
+            {rightLeg}
+          </>
+        )}
 
-        {/* shorts cover the hips and upper thighs */}
+        {/* shorts cover hips and the top of each thigh so the hip joint never shows */}
         <path
-          d={`M${sk.lHip.x - 18} ${sk.hip.y - 18}
-             Q${sk.hip.x} ${sk.hip.y - 28} ${sk.rHip.x + 18} ${sk.hip.y - 18}
-             L${sk.rHip.x + 16} ${sk.hip.y + 28}
-             Q${sk.hip.x} ${sk.hip.y + 36} ${sk.lHip.x - 16} ${sk.hip.y + 28} Z`}
+          d={`M${sk.lHip.x - 22} ${sk.hip.y - 16}
+             Q${sk.hip.x} ${sk.hip.y - 26} ${sk.rHip.x + 22} ${sk.hip.y - 16}
+             L${sk.rHip.x + 20} ${sk.hip.y + 34}
+             Q${sk.hip.x} ${sk.hip.y + 42} ${sk.lHip.x - 20} ${sk.hip.y + 34} Z`}
           fill={kit.shorts}
           stroke={OUTLINE}
           strokeWidth={4}
           strokeLinejoin="round"
         />
+        <BentLimb points={[sk.lHip, lerpPt(sk.lHip, sk.lKnee, 0.48)]} widths={[40, 32]} fill={kit.shorts} />
+        <BentLimb points={[sk.rHip, lerpPt(sk.rHip, sk.rKnee, 0.48)]} widths={[40, 32]} fill={kit.shorts} />
         <rect x={sk.hip.x - 2} y={sk.hip.y - 4} width={4} height={28} fill="rgba(255,255,255,0.7)" />
 
-        {/* torso */}
-        <g transform={`rotate(${joints.torso} ${sk.hip.x} ${sk.hip.y})`}>
+        {/* Torso is a trapezoid from neck to hip. Forward pitch skews it in X; it is not rotated in the screen plane. */}
+        <g>
           {(() => {
-            const top = sk.hip.y - (P.hipY - P.shoulderY) - 8;
-            const h = sk.hip.y - top + 8;
-            const half = 42;
+            const topY = sk.neck.y - 2;
+            const botY = sk.hip.y + 10;
+            const halfTop = threeQ ? 22 : shirtHalf;
+            const halfBot = threeQ ? 26 : shirtHalf + 2;
+            const cxTop = sk.neck.x;
+            const cxBot = sk.hip.x;
+            const shirtPath = `M${cxTop - halfTop} ${topY} L${cxTop + halfTop} ${topY} L${cxBot + halfBot} ${botY} L${cxBot - halfBot} ${botY} Z`;
+            const midX = (cxTop + cxBot) / 2;
+            const midY = (topY + botY) / 2;
             return (
               <>
-                <rect x={sk.hip.x - half - 3} y={top - 2} width={half * 2 + 6} height={h + 4} rx={16} fill={OUTLINE} />
-                <rect x={sk.hip.x - half} y={top} width={half * 2} height={h} rx={14} fill={kit.shirt} />
-                <rect x={sk.hip.x - half} y={top} width={28} height={h} rx={14} fill={kit.shirtDark} opacity={0.45} />
-                <rect x={sk.hip.x - half + 6} y={top + 10} width={6} height={h - 24} rx={2} fill={kit.trim} />
-                <rect x={sk.hip.x + half - 12} y={top + 10} width={6} height={h - 24} rx={2} fill={kit.trim} />
+                <path d={shirtPath} fill={OUTLINE} stroke={OUTLINE} strokeWidth={6} strokeLinejoin="round" />
+                <path d={shirtPath} fill={kit.shirt} />
                 <path
-                  d={`M${sk.hip.x - 20} ${top} L${sk.hip.x} ${top + 22} L${sk.hip.x + 20} ${top} L${sk.hip.x + 20} ${top + 12} L${sk.hip.x} ${top + 32} L${sk.hip.x - 20} ${top + 12} Z`}
+                  d={`M${cxTop - halfTop} ${topY} L${cxTop - halfTop + (threeQ ? 16 : 24)} ${topY} L${cxBot - halfBot + (threeQ ? 16 : 24)} ${botY} L${cxBot - halfBot} ${botY} Z`}
+                  fill={kit.shirtDark}
+                  opacity={0.45}
+                />
+                <path
+                  d={`M${cxTop - halfTop + 6} ${topY + 12} L${cxTop - halfTop + 12} ${topY + 12} L${cxBot - halfBot + 12} ${botY - 12} L${cxBot - halfBot + 6} ${botY - 12} Z`}
+                  fill={kit.trim}
+                />
+                {!threeQ && (
+                  <path
+                    d={`M${cxTop + halfTop - 12} ${topY + 12} L${cxTop + halfTop - 6} ${topY + 12} L${cxBot + halfBot - 6} ${botY - 12} L${cxBot + halfBot - 12} ${botY - 12} Z`}
+                    fill={kit.trim}
+                  />
+                )}
+                <path
+                  d={`M${cxTop - 16} ${topY} L${cxTop} ${topY + 18} L${cxTop + 16} ${topY} L${cxTop + 16} ${topY + 10} L${cxTop} ${topY + 28} L${cxTop - 16} ${topY + 10} Z`}
                   fill={kit.trim}
                   stroke={OUTLINE}
                   strokeWidth={2}
                 />
-                <path d={`M${sk.hip.x - 9} ${top} L${sk.hip.x} ${top + 16} L${sk.hip.x + 9} ${top} Z`} fill={skinDeep} />
+                <path d={`M${cxTop - 7} ${topY} L${cxTop} ${topY + 12} L${cxTop + 7} ${topY} Z`} fill={skinDeep} />
                 <text
-                  x={sk.hip.x}
-                  y={sk.hip.y - 36}
+                  x={midX}
+                  y={midY + 10}
                   textAnchor="middle"
                   fontFamily="Arial Black, Arial, sans-serif"
                   fontWeight={900}
-                  fontSize={32}
+                  fontSize={threeQ ? 24 : 32}
                   fill={kit.number}
                   stroke={kit.shirtDark}
                   strokeWidth={2}
                   style={{ paintOrder: "stroke" }}
-                  transform={flip ? `scale(-1 1) translate(${-2 * sk.hip.x} 0)` : undefined}
+                  transform={flip ? `scale(-1 1) translate(${-2 * midX} 0)` : undefined}
                 >
                   {number}
                 </text>
@@ -326,38 +463,6 @@ export const Character: React.FC<{
             );
           })()}
         </g>
-
-        {/* arms in front of the torso */}
-        <TaperedBone a={sk.lShoulder} b={sk.lElbow} w1={P.upperArmW1} w2={P.upperArmW2} fill={skin} />
-        <TaperedBone a={sk.lElbow} b={sk.lHand} w1={P.forearmW1} w2={P.forearmW2} fill={skin} />
-        <Hand wrist={sk.lHand} angle={a.lFore} skin={skin} />
-        <TaperedBone a={sk.rShoulder} b={sk.rElbow} w1={P.upperArmW1} w2={P.upperArmW2} fill={skin} />
-        <TaperedBone a={sk.rElbow} b={sk.rHand} w1={P.forearmW1} w2={P.forearmW2} fill={skin} />
-        <Hand wrist={sk.rHand} angle={a.rFore} skin={skin} />
-
-        {/* short sleeves follow the upper arm */}
-        <TaperedBone
-          a={sk.lShoulder}
-          b={{
-            x: sk.lShoulder.x + (sk.lElbow.x - sk.lShoulder.x) * 0.32,
-            y: sk.lShoulder.y + (sk.lElbow.y - sk.lShoulder.y) * 0.32,
-          }}
-          w1={28}
-          w2={24}
-          fill={kit.shirt}
-          caps={false}
-        />
-        <TaperedBone
-          a={sk.rShoulder}
-          b={{
-            x: sk.rShoulder.x + (sk.rElbow.x - sk.rShoulder.x) * 0.32,
-            y: sk.rShoulder.y + (sk.rElbow.y - sk.rShoulder.y) * 0.32,
-          }}
-          w1={28}
-          w2={24}
-          fill={kit.shirt}
-          caps={false}
-        />
 
         {/* neck + head (head is exactly 1/7 of totalHeight) */}
         <g transform={`rotate(${joints.head} ${sk.head.x} ${sk.head.y})`}>
@@ -374,8 +479,22 @@ export const Character: React.FC<{
           <ellipse cx={sk.head.x} cy={sk.head.y} rx={P.headRx + 3} ry={P.headRy + 3} fill={OUTLINE} />
           <ellipse cx={sk.head.x} cy={sk.head.y} rx={P.headRx} ry={P.headRy} fill={skin} />
           <ellipse cx={sk.head.x - 8} cy={sk.head.y + 3} rx={12} ry={14} fill={skinDark} opacity={0.28} />
-          <ellipse cx={sk.head.x - P.headRx} cy={sk.head.y + 2} rx={5} ry={7} fill={skinDark} stroke={OUTLINE} strokeWidth={2} />
-          <ellipse cx={sk.head.x + P.headRx} cy={sk.head.y + 2} rx={5} ry={7} fill={skinDark} stroke={OUTLINE} strokeWidth={2} />
+          {threeQ ? (
+            <ellipse
+              cx={sk.head.x + (joints.facing >= 0 ? -P.headRx + 2 : P.headRx - 2)}
+              cy={sk.head.y + 2}
+              rx={5}
+              ry={7}
+              fill={skinDark}
+              stroke={OUTLINE}
+              strokeWidth={2}
+            />
+          ) : (
+            <>
+              <ellipse cx={sk.head.x - P.headRx} cy={sk.head.y + 2} rx={5} ry={7} fill={skinDark} stroke={OUTLINE} strokeWidth={2} />
+              <ellipse cx={sk.head.x + P.headRx} cy={sk.head.y + 2} rx={5} ry={7} fill={skinDark} stroke={OUTLINE} strokeWidth={2} />
+            </>
+          )}
           <HairDo kind={hair} color={hairColor} cx={sk.head.x} cy={sk.head.y} />
           <path
             d={
@@ -399,10 +518,20 @@ export const Character: React.FC<{
             strokeLinecap="round"
             fill="none"
           />
-          <ellipse cx={sk.head.x - 8} cy={sk.head.y} rx={eyeOpen} ry={eyeOpen + 0.8} fill="#141018" />
-          <ellipse cx={sk.head.x + 8} cy={sk.head.y} rx={eyeOpen} ry={eyeOpen + 0.8} fill="#141018" />
-          <circle cx={sk.head.x - 6} cy={sk.head.y - 2.5} r={1.9} fill="#fff" />
-          <circle cx={sk.head.x + 10} cy={sk.head.y - 2.5} r={1.9} fill="#fff" />
+          {threeQ ? (
+            <>
+              <ellipse cx={sk.head.x + joints.facing * 4} cy={sk.head.y} rx={eyeOpen} ry={eyeOpen + 0.8} fill="#141018" />
+              <ellipse cx={sk.head.x + joints.facing * 14} cy={sk.head.y} rx={eyeOpen * 0.7} ry={eyeOpen} fill="#141018" />
+              <circle cx={sk.head.x + joints.facing * 6} cy={sk.head.y - 2.5} r={1.9} fill="#fff" />
+            </>
+          ) : (
+            <>
+              <ellipse cx={sk.head.x - 8} cy={sk.head.y} rx={eyeOpen} ry={eyeOpen + 0.8} fill="#141018" />
+              <ellipse cx={sk.head.x + 8} cy={sk.head.y} rx={eyeOpen} ry={eyeOpen + 0.8} fill="#141018" />
+              <circle cx={sk.head.x - 6} cy={sk.head.y - 2.5} r={1.9} fill="#fff" />
+              <circle cx={sk.head.x + 10} cy={sk.head.y - 2.5} r={1.9} fill="#fff" />
+            </>
+          )}
           <g transform={`translate(${sk.head.x} ${sk.head.y + 6})`}>
             {face === "shock" || mouth > 0.45 ? (
               <ellipse cx={0} cy={10} rx={5 + mouth * 2.5} ry={6 + mouth * 5} fill="#5A2A1A" />
@@ -411,6 +540,13 @@ export const Character: React.FC<{
             )}
           </g>
         </g>
+
+        {threeQ ? sk.farSide === "right" ? leftArm : rightArm : (
+          <>
+            {leftArm}
+            {rightArm}
+          </>
+        )}
       </g>
     </g>
   );

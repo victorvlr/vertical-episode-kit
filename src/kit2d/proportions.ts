@@ -37,15 +37,37 @@ export const PROPORTIONS = {
 export const JOINT_LIMITS = {
   torso: { min: -35, max: 35 },
   head: { min: -28, max: 28 },
-  arm: { min: -155, max: 155 }, // upper-arm swing; 0 = straight down, + = toward the right
-  elbow: { min: 8, max: 140 }, // flexion only: 0 would be a locked straight arm (forbidden)
+  arm: { min: -165, max: 165 }, // upper-arm swing; 0 = straight down, + = toward the right
+  elbow: { min: 8, max: 140 },
   thigh: { min: -75, max: 75 },
-  knee: { min: 8, max: 140 }, // flexion only: 0 would be a locked/hyperextended knee (forbidden)
-  foot: { min: -30, max: 30 }, // ankle relative to a flat sole
+  knee: { min: 8, max: 140 },
+  foot: { min: -30, max: 30 },
   bounce: { min: -80, max: 80 },
   squash: { min: 0.88, max: 1.12 },
-  lean: { min: -20, max: 20 },
+  lean: { min: -12, max: 12 },
+  pitch: { min: -12, max: 32 },
+  facing: { min: -1, max: 1 },
 } as const;
+
+/**
+ * Posture / balance gates.
+ * Roll is screen-plane spine tilt (must stay near 0 for standing poses).
+ * Pitch is forward lean (used in 3/4 locomotion).
+ * Shoulder is max |left.y - right.y| in local pixels.
+ */
+export const POSTURE_LIMITS: Record<string, { roll: number; pitch: number; shoulder: number; comMargin: number }> = {
+  idle: { roll: 3, pitch: 4, shoulder: 6, comMargin: 22 },
+  point: { roll: 4, pitch: 6, shoulder: 6, comMargin: 24 },
+  tense: { roll: 5, pitch: 6, shoulder: 6, comMargin: 22 },
+  walk: { roll: 6, pitch: 14, shoulder: 14, comMargin: 36 },
+  run: { roll: 6, pitch: 18, shoulder: 16, comMargin: 40 },
+  kick: { roll: 10, pitch: 18, shoulder: 16, comMargin: 48 },
+  celebrate: { roll: 8, pitch: 8, shoulder: 12, comMargin: 40 },
+  fall: { roll: 28, pitch: 32, shoulder: 28, comMargin: 80 },
+};
+
+/** Planted poses that must keep the center of mass over the support feet. */
+export const BALANCED_STANCES = ["idle", "point", "tense"] as const;
 
 export const HEAD_RATIO = PROPORTIONS.head / PROPORTIONS.totalHeight; // 1/7
 export const HEAD_RATIO_MIN = 1 / 7.4;

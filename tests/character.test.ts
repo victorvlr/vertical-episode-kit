@@ -7,20 +7,30 @@ import {
   assertAllActionsValid,
   assertPose,
   buildSkeleton,
+  centerOfMass,
   clampJoints,
+  comOverSupport,
   isStandingAction,
   jointCross,
   jointsForAction,
   mapAction,
+  poseCelebrate,
   poseIdle,
+  posePoint,
+  poseRun,
   poseTense,
+  poseWalk,
   sampleKnownPoses,
+  spineTilt,
+  supportBounds,
   validatePose,
   validateSkeletonGeometry,
 } from "../src/kit2d/pose";
-import { HEAD_RATIO, JOINT_LIMITS, PROPORTIONS } from "../src/kit2d/proportions";
+import { BALANCED_STANCES, HEAD_RATIO, JOINT_LIMITS, POSTURE_LIMITS, PROPORTIONS } from "../src/kit2d/proportions";
 import { loadBriefingFile, validateBriefing } from "../src/schema";
+import { DRAW_JOINT_MARKERS, bentLimbPath } from "../src/kit2d/Character";
 import path from "node:path";
+import fs from "node:fs";
 
 test("proportions are locked at 7 heads tall", () => {
   assert.equal(PROPORTIONS.headsTall, 7);
@@ -86,10 +96,12 @@ test("knees only fold forward (geometric) for idle, tense, run, kick, celebrate,
     const sk = buildSkeleton(sample.joints);
     const issues = validateSkeletonGeometry(sk, ` ${sample.name}#${sample.frame}`);
     assert.deepEqual(issues, [], issues.map((x) => x.message).join(" | "));
-    const l = jointCross(sk.lHip, sk.lKnee, sk.lAnkle);
-    const r = jointCross(sk.rHip, sk.rKnee, sk.rAnkle);
-    assert.ok(l <= 20, `left knee backward on ${sample.name}#${sample.frame} cross=${l}`);
-    assert.ok(r >= -20, `right knee backward on ${sample.name}#${sample.frame} cross=${r}`);
+    if (Math.abs(sample.joints.facing) <= 0.4) {
+      const l = jointCross(sk.lHip, sk.lKnee, sk.lAnkle);
+      const r = jointCross(sk.rHip, sk.rKnee, sk.rAnkle);
+      assert.ok(l <= 20, `left knee backward on ${sample.name}#${sample.frame} cross=${l}`);
+      assert.ok(r >= -20, `right knee backward on ${sample.name}#${sample.frame} cross=${r}`);
+    }
   }
 });
 
@@ -138,4 +150,111 @@ test("sample briefings only request known, tested actions", () => {
       assert.equal(validatePose(jointsForAction(action, 0.2, 0.2), { action, standing: isStandingAction(action) }).length, 0);
     }
   }
+});
+
+
+test("standing idle/point/tense keep the center of mass over the support feet", () => {
+  for (const [name, joints] of [
+    ["idle", poseIdle(0.2)],
+    ["point", posePoint(0.2)],
+    ["tense", poseTense(0.2)],
+  ] as const) {
+    const sk = buildSkeleton(joints);
+    const limits = POSTURE_LIMITS[name]!;
+    assert.equal(validatePose(joints, { action: name, standing: true }).filter((v) => v.code === "balance-com").length, 0);
+    assert.ok(comOverSupport(sk, limits.comMargin), `${name} COM not over feet`);
+    const com = centerOfMass(sk);
+    const span = supportBounds(sk);
+    assert.ok(com.x >= span.minX - limits.comMargin && com.x <= span.maxX + limits.comMargin);
+  }
+  assert.deepEqual([...BALANCED_STANCES], ["idle", "point", "tense"]);
+});
+
+test("a standing pose whose mass sits beside the feet fails the balance-com gate", () => {
+  const sk = buildSkeleton(poseIdle(0));
+  const tipped = {
+    ...sk,
+    head: { x: sk.head.x + 120, y: sk.head.y },
+    neck: { x: sk.neck.x + 120, y: sk.neck.y },
+    hip: { x: sk.hip.x + 120, y: sk.hip.y },
+    lShoulder: { x: sk.lShoulder.x + 120, y: sk.lShoulder.y },
+    rShoulder: { x: sk.rShoulder.x + 120, y: sk.rShoulder.y },
+    lElbow: { x: sk.lElbow.x + 120, y: sk.lElbow.y },
+    rElbow: { x: sk.rElbow.x + 120, y: sk.rElbow.y },
+    lHand: { x: sk.lHand.x + 120, y: sk.lHand.y },
+    rHand: { x: sk.rHand.x + 120, y: sk.rHand.y },
+  };
+  assert.equal(comOverSupport(sk, POSTURE_LIMITS.idle!.comMargin), true);
+  assert.equal(comOverSupport(tipped, POSTURE_LIMITS.idle!.comMargin), false);
+});
+
+test("spine tilt limits are enforced per action", () => {
+  const leaned = { ...poseIdle(0), torso: 12, pitch: 0, lean: 0 };
+  const idleFail = validatePose(leaned, { action: "idle", standing: true });
+  assert.ok(idleFail.some((v) => v.code === "spine-tilt" && /roll/.test(v.message)), idleFail.map((v) => v.message).join(" | "));
+  const runOk = poseRun(0.15);
+  assert.equal(validatePose(runOk, { action: "run" }).filter((v) => v.code === "spine-tilt").length, 0);
+  assert.ok(Math.abs(runOk.torso) <= POSTURE_LIMITS.run!.roll);
+  assert.ok(Math.abs(runOk.pitch) <= POSTURE_LIMITS.run!.pitch);
+  const runRolled = { ...runOk, torso: 20 };
+  const runFail = validatePose(runRolled, { action: "run" });
+  assert.ok(runFail.some((v) => v.code === "spine-tilt"), runFail.map((v) => v.message).join(" | "));
+  assert.ok(Math.abs(spineTilt(poseIdle(0))) < 1);
+});
+
+test("standing poses keep a level shoulder line", () => {
+  for (const [name, joints] of [
+    ["idle", poseIdle(0)],
+    ["point", posePoint(0)],
+    ["tense", poseTense(0)],
+  ] as const) {
+    const sk = buildSkeleton(joints);
+    const dy = Math.abs(sk.lShoulder.y - sk.rShoulder.y);
+    assert.ok(dy <= POSTURE_LIMITS[name]!.shoulder, `${name} shoulder Δy=${dy}`);
+    assert.equal(validatePose(joints, { action: name, standing: true }).filter((v) => v.code === "shoulder-level").length, 0);
+  }
+});
+
+test("joint markers stay off and limbs are drawn as a single capsule path", () => {
+  assert.equal(DRAW_JOINT_MARKERS, false);
+  const src = fs.readFileSync(path.resolve("src/kit2d/Character.tsx"), "utf8");
+  assert.equal(/TaperedBone/.test(src), false);
+  assert.equal(/caps\s*=\s*true/.test(src), false);
+  assert.equal(/<circle[^>]*r=\{w[12] \/ 2\}/.test(src), false);
+  assert.equal(/cx=\{\(sk\.[lr]Knee/.test(src), false);
+  const d = bentLimbPath(
+    [
+      { x: 0, y: 0 },
+      { x: 0, y: 40 },
+      { x: 10, y: 80 },
+    ],
+    [20, 16, 12],
+  );
+  assert.match(d, /^M/);
+  assert.match(d, / A/);
+  assert.ok(d.endsWith("Z"));
+  assert.equal((d.match(/ A/g) || []).length, 2);
+});
+
+test("walk and run are a 3/4 sagittal stride, not a front-view splay", () => {
+  for (const [name, joints] of [
+    ["walk", poseWalk(0.18)],
+    ["run", poseRun(0.18)],
+  ] as const) {
+    assert.ok(Math.abs(joints.facing) >= 0.8, `${name} should face 3/4`);
+    assert.ok(Math.abs(joints.torso) <= 2, `${name} roll ${joints.torso}`);
+    const sk = buildSkeleton(joints);
+    assert.ok(Math.abs(sk.lHip.x - sk.rHip.x) <= 16, `${name} hips should be almost stacked`);
+    assert.ok(Math.abs(sk.lAnkle.x - sk.rAnkle.x) > 36, `${name} ankles should show a forward/back stride`);
+  }
+});
+
+test("celebrate is a V of raised fists, not a flat T-pose", () => {
+  const j = poseCelebrate(0.15);
+  assert.ok(Math.abs(j.lArm) >= 145 && Math.abs(j.rArm) >= 145, `arms ${j.lArm} ${j.rArm}`);
+  assert.ok(j.lArm < 0 && j.rArm > 0);
+  const sk = buildSkeleton(j);
+  assert.ok(sk.lHand.y < sk.lShoulder.y - 20, "left fist should be above the shoulder");
+  assert.ok(sk.rHand.y < sk.rShoulder.y - 20, "right fist should be above the shoulder");
+  assert.ok(Math.abs(sk.lHand.y - sk.rHand.y) < 16);
 });

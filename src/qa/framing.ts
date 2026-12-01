@@ -12,10 +12,11 @@ export const DEFAULT_PLACEMENTS: { name: string; x: number; y: number; height: n
   { name: "street-hero", x: 420, y: 1300, height: 720, actions: ["run", "fall"] },
 ];
 
-function toScreen(pt: { x: number; y: number }, x: number, y: number, height: number, lean: number, squashX: number, squashY: number) {
+function toScreen(pt: { x: number; y: number }, x: number, y: number, height: number, squashX: number, squashY: number) {
   const scale = height / P.totalHeight;
-  let lx = (pt.x + lean) * squashX;
-  let ly = P.totalHeight + (pt.y - P.totalHeight) * squashY;
+  // Lean is already baked into the skeleton (hip.x); do not apply it again.
+  const lx = pt.x * squashX;
+  const ly = P.totalHeight + (pt.y - P.totalHeight) * squashY;
   return { x: x + lx * scale, y: y + (ly - P.totalHeight) * scale };
 }
 
@@ -23,7 +24,7 @@ export function checkCharacterInFrame(placement: (typeof DEFAULT_PLACEMENTS)[num
   const joints = action === "idle" && placement.name === "stadium-hero" && timeSec < 0.1 ? poseTense(timeSec) : jointsForAction(action, timeSec, kickProgress);
   const sk = buildSkeleton(joints);
   const { x, y, height } = placement;
-  const map = (pt: { x: number; y: number }) => toScreen(pt, x, y, height, joints.lean, joints.squashX, joints.squashY);
+  const map = (pt: { x: number; y: number }) => toScreen(pt, x, y, height, joints.squashX, joints.squashY);
   const head = map({ x: sk.head.x, y: sk.head.y - P.headRy - 16 });
   const lFoot = map({ x: sk.lAnkle.x, y: sk.lAnkle.y + P.footHeight });
   const rFoot = map({ x: sk.rAnkle.x, y: sk.rAnkle.y + P.footHeight });
