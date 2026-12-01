@@ -1,4 +1,4 @@
-import React, { useEffect } from "react";
+import React, { useLayoutEffect } from "react";
 import { useThree } from "@react-three/fiber";
 import { interpolate, spring, useCurrentFrame, useVideoConfig } from "remotion";
 import * as THREE from "three";
@@ -33,7 +33,7 @@ export const CameraRig: React.FC<CameraRigProps> = ({
   const { fps } = useVideoConfig();
   const { camera } = useThree();
 
-  useEffect(() => {
+  useLayoutEffect(() => {
     if (camera instanceof THREE.PerspectiveCamera && camera.fov !== fov) {
       camera.fov = fov;
       camera.updateProjectionMatrix();

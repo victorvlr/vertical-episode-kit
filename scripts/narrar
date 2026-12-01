@@ -2,13 +2,16 @@
 """
 Synthesize episode narration with edge-tts, auto-fitting speech rate to 70-90s (target 80-82s).
 Writes narracao.mp3, narracao.wav (via ffmpeg), and narracao.json.
+
+Voices are tried in fallback order:
+  en    -> en-US-GuyNeural, en-US-ChristopherNeural, en-US-AndrewNeural
+  pt-BR -> pt-BR-AntonioNeural, pt-BR-FranciscaNeural
+Each voice is retried a few times on empty audio or missing word timings.
 """
 
 import argparse
 import asyncio
 import json
-import os
-import re
 import subprocess
 import sys
 from pathlib import Path
@@ -18,6 +21,15 @@ import edge_tts
 VOICE_ALIASES = {
     "antonio": "pt-BR-AntonioNeural",
     "francisca": "pt-BR-FranciscaNeural",
+    "guy": "en-US-GuyNeural",
+    "christopher": "en-US-ChristopherNeural",
+    "andrew": "en-US-AndrewNeural",
+}
+
+VOICE_FALLBACKS = {
+    "en": ["en-US-GuyNeural", "en-US-ChristopherNeural", "en-US-AndrewNeural"],
+    "pt-BR": ["pt-BR-AntonioNeural", "pt-BR-FranciscaNeural"],
+    "pt": ["pt-BR-AntonioNeural", "pt-BR-FranciscaNeural"],
 }
 
 MIN_DURATION = 70.0
@@ -25,20 +37,40 @@ MAX_DURATION = 90.0
 TARGET_DURATION = 81.0
 
 
+def normalize_lang(value: str) -> str:
+    key = (value or "en").strip().lower().replace("_", "-")
+    if key in {"en", "en-us", "en-gb", "english"}:
+        return "en"
+    if key in {"pt", "pt-br", "portuguese", "portugues", "português"}:
+        return "pt-BR"
+    raise SystemExit(f"Unknown language {value!r}. Use en or pt-BR.")
+
+
 def resolve_voice(voice: str, language: str) -> str:
-    key = voice.strip().lower()
+    raw = (voice or "").strip()
+    if not raw:
+        return VOICE_FALLBACKS[language][0]
+    key = raw.lower()
     if key in VOICE_ALIASES:
         return VOICE_ALIASES[key]
-    if voice.startswith("pt-BR-") or voice.startswith("en-"):
-        return voice
-    return "pt-BR-AntonioNeural" if language == "pt" else "en-US-AndrewNeural"
+    if raw.startswith("pt-BR-") or raw.startswith("pt-") or raw.startswith("en-"):
+        return raw
+    return VOICE_FALLBACKS[language][0]
+
+
+def voice_candidates(voice: str, language: str) -> list[str]:
+    primary = resolve_voice(voice, language)
+    rest = [v for v in VOICE_FALLBACKS[language] if v != primary]
+    return [primary] + rest
 
 
 def split_glued_tokens(words: list[dict]) -> list[dict]:
     """
-    Split tokens that accidentally glue two short words (e.g. 'deum', 'in/the', 'não-sei')
+    Split tokens that accidentally glue two short words
     while preserving numbers and currency as written (e.g. 'R$500', '$1,200', '17').
     """
+    import re
+
     currency_or_num = re.compile(r"^(R\$|\$|€|£)?\d[\d.,]*%?$")
     result: list[dict] = []
     for item in words:
@@ -51,11 +83,9 @@ def split_glued_tokens(words: list[dict]) -> list[dict]:
             result.append({"text": text, "start": round(start, 4), "end": round(end, 4)})
             continue
 
-        # Split on internal slash or hyphen between two alphabetic chunks
         if re.search(r"[A-Za-zÀ-ÿ][/-][A-Za-zÀ-ÿ]", text):
             parts = [p for p in re.split(r"[/-]+", text) if p]
         elif re.search(r"[a-zà-ÿ][A-ZÀ-Ÿ]", text):
-            # CamelCase accidental glue
             parts = re.findall(r"[A-ZÀ-Ÿ]?[a-zà-ÿ]+|[A-ZÀ-Ÿ]+", text)
         else:
             parts = [text]
@@ -66,14 +96,10 @@ def split_glued_tokens(words: list[dict]) -> list[dict]:
             total_chars = sum(len(p) for p in parts) or 1
             cursor = start
             dur = max(0.01, end - start)
-            for p in parts:
-                seg_dur = dur * (len(p) / total_chars)
+            for part in parts:
+                seg_dur = dur * (len(part) / total_chars)
                 seg_end = cursor + seg_dur
-                result.append({
-                    "text": p,
-                    "start": round(cursor, 4),
-                    "end": round(seg_end, 4),
-                })
+                result.append({"text": part, "start": round(cursor, 4), "end": round(seg_end, 4)})
                 cursor = seg_end
     return result
 
@@ -107,13 +133,22 @@ def convert_to_wav(mp3_path: Path, wav_path: Path) -> None:
 
 async def synthesize(text: str, voice: str, rate_pct: int, mp3_path: Path) -> list[dict]:
     rate_str = f"{rate_pct:+d}%"
-    communicate = edge_tts.Communicate(text, voice=voice, rate=rate_str)
+    # boundary="WordBoundary" is required; without it edge-tts only emits SentenceBoundary.
+    communicate = edge_tts.Communicate(
+        text,
+        voice=voice,
+        rate=rate_str,
+        boundary="WordBoundary",
+    )
     words: list[dict] = []
+    audio_bytes = 0
     with open(mp3_path, "wb") as audio_file:
         async for chunk in communicate.stream():
-            if chunk["type"] == "audio":
+            kind = chunk["type"]
+            if kind == "audio":
                 audio_file.write(chunk["data"])
-            elif chunk["type"] == "WordBoundary":
+                audio_bytes += len(chunk["data"])
+            elif kind == "WordBoundary":
                 start_s = chunk["offset"] / 10_000_000.0
                 dur_s = chunk["duration"] / 10_000_000.0
                 words.append({
@@ -121,39 +156,65 @@ async def synthesize(text: str, voice: str, rate_pct: int, mp3_path: Path) -> li
                     "start": start_s,
                     "end": start_s + dur_s,
                 })
+    if audio_bytes == 0:
+        raise RuntimeError(f"No audio received from {voice} (rate {rate_str}).")
+    if not words:
+        raise RuntimeError(f"No WordBoundary timings from {voice} (rate {rate_str}).")
     return split_glued_tokens(words)
+
+
+async def synthesize_with_fallback(
+    text: str,
+    candidates: list[str],
+    initial_rate: int,
+    mp3_path: Path,
+) -> tuple[str, int, list[dict], float]:
+    last_error: Exception | None = None
+    for voice in candidates:
+        rate_pct = initial_rate
+        for attempt in range(3):
+            try:
+                print(f"[narrar] trying voice={voice} rate={rate_pct:+d}% (attempt {attempt + 1}/3)")
+                words = await synthesize(text, voice, rate_pct, mp3_path)
+                duration = get_audio_duration(mp3_path)
+
+                # Auto-fit rate on the same working voice.
+                for _ in range(3):
+                    if MIN_DURATION <= duration <= MAX_DURATION and abs(duration - TARGET_DURATION) <= 4.0:
+                        return voice, rate_pct, words, duration
+                    ratio = duration / TARGET_DURATION
+                    current_speed = 1.0 + (rate_pct / 100.0)
+                    desired_speed = current_speed * ratio
+                    new_rate = int(round((desired_speed - 1.0) * 100.0))
+                    new_rate = max(-25, min(35, new_rate))
+                    if new_rate == rate_pct:
+                        return voice, rate_pct, words, duration
+                    print(f"[narrar] duration {duration:.2f}s off target; retrying {voice} at {new_rate:+d}%")
+                    rate_pct = new_rate
+                    words = await synthesize(text, voice, rate_pct, mp3_path)
+                    duration = get_audio_duration(mp3_path)
+                return voice, rate_pct, words, duration
+            except Exception as exc:  # noqa: BLE001 — network/API failures should fall through
+                last_error = exc
+                print(f"[narrar] {voice} failed: {exc}")
+        print(f"[narrar] giving up on {voice}, trying next fallback")
+    raise RuntimeError(f"All voices failed ({', '.join(candidates)}). Last error: {last_error}")
 
 
 async def run(args: argparse.Namespace) -> int:
     out_dir = Path(args.out_dir)
     out_dir.mkdir(parents=True, exist_ok=True)
     text = Path(args.script).read_text(encoding="utf-8").strip()
-    voice = resolve_voice(args.voice, args.language)
+    language = normalize_lang(args.language)
+    candidates = voice_candidates(args.voice, language)
 
     mp3_path = out_dir / "narracao.mp3"
     wav_path = out_dir / "narracao.wav"
     json_path = out_dir / "narracao.json"
 
-    rate_pct = int(args.initial_rate)
-    words: list[dict] = []
-    duration = 0.0
-
-    for attempt in range(4):
-        words = await synthesize(text, voice, rate_pct, mp3_path)
-        duration = get_audio_duration(mp3_path)
-        if MIN_DURATION <= duration <= MAX_DURATION and abs(duration - TARGET_DURATION) <= 4.0:
-            break
-        if attempt < 3:
-            # Estimate new rate percentage to hit TARGET_DURATION
-            ratio = duration / TARGET_DURATION
-            current_speed = 1.0 + (rate_pct / 100.0)
-            desired_speed = current_speed * ratio
-            new_rate = int(round((desired_speed - 1.0) * 100.0))
-            new_rate = max(-25, min(35, new_rate))
-            if new_rate == rate_pct:
-                break
-            rate_pct = new_rate
-
+    voice, rate_pct, words, duration = await synthesize_with_fallback(
+        text, candidates, int(args.initial_rate), mp3_path
+    )
     convert_to_wav(mp3_path, wav_path)
 
     in_range = MIN_DURATION <= duration <= MAX_DURATION
@@ -181,10 +242,14 @@ async def run(args: argparse.Namespace) -> int:
         "in_target_range": in_range,
         "words": words,
         "captions": captions,
+        "language": language,
     }
     json_path.write_text(json.dumps(payload, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
 
-    print(f"[narrar] voice={voice} rate={rate_pct:+d}% duration={duration:.2f}s words={len(words)} in_range={in_range}")
+    print(
+        f"[narrar] voice={voice} rate={rate_pct:+d}% duration={duration:.2f}s "
+        f"words={len(words)} lang={language} in_range={in_range}"
+    )
 
     if not in_range:
         direction = "shortened" if duration > MAX_DURATION else "lengthened"
@@ -201,8 +266,17 @@ def main() -> None:
     parser = argparse.ArgumentParser(description="Synthesize narration with edge-tts.")
     parser.add_argument("script", help="Path to plain-text narration script")
     parser.add_argument("--out-dir", default="public/ep", help="Output directory")
-    parser.add_argument("--voice", default="antonio", help="Voice alias or full edge-tts name")
-    parser.add_argument("--language", default="pt", choices=["pt", "en"])
+    parser.add_argument(
+        "--voice",
+        default="",
+        help="Voice alias (guy, christopher, andrew, antonio, francisca) or a full edge-tts name. "
+        "Empty = language default with fallback.",
+    )
+    parser.add_argument(
+        "--language",
+        default="en",
+        help="en or pt-BR (also accepts pt).",
+    )
     parser.add_argument("--initial-rate", type=int, default=8, help="Starting rate percentage")
     args = parser.parse_args()
     sys.exit(asyncio.run(run(args)))

@@ -1,6 +1,6 @@
 import React, { useMemo } from "react";
 import { AbsoluteFill, spring, useCurrentFrame, useVideoConfig } from "remotion";
-import { Language } from "../schema";
+import { Lang, t } from "../i18n";
 import { NarrWord } from "./narracao";
 
 export interface LegendaProps {
@@ -189,7 +189,7 @@ export interface TelaABProps {
   question: string;
   a: string;
   b: string;
-  language: Language;
+  lang: Lang;
 }
 
 export const TelaAB: React.FC<TelaABProps> = ({
@@ -197,7 +197,7 @@ export const TelaAB: React.FC<TelaABProps> = ({
   question,
   a,
   b,
-  language,
+  lang,
 }) => {
   const frame = useCurrentFrame();
   const { fps } = useVideoConfig();
@@ -210,7 +210,7 @@ export const TelaAB: React.FC<TelaABProps> = ({
   });
 
   const translateY = (1 - progress) * 280;
-  const cta = language === "pt" ? "Comenta A ou B" : "Comment A or B";
+  const cta = t(lang).commentCTA;
 
   return (
     <AbsoluteFill

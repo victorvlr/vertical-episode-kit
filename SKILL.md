@@ -4,7 +4,7 @@
 Use this skill when generating a 1080×1920, 30 fps TikTok-style vertical 3D story episode from a YAML or JSON briefing, or when converting a trend item into a briefing and rendering it locally.
 
 ## Inputs
-- A briefing file (`.yaml` or `.json`) matching `src/schema.ts`: `id`, `title`, `series`, `language` (`pt` | `en`), `voice`, `hook`, `caption`, `scenes[]` (`id`, `env`, `at_word`, `occurrence`, `action`, `notes`), `choice` (`question`, `a`, `b`, `at_word`), and optional `impacts` / `impacts_at_words`.
+- A briefing file (`.yaml` or `.json`) matching `src/schema.ts`: `id`, `title`, `series`, `lang` (`en` | `pt-BR`, default `en`, auto-detected if omitted; `language` is an alias), optional `voice`, `hook`, `caption`, `scenes[]` (`id`, `env`, `at_word`, `occurrence`, `action`, `notes`), `choice` (`question`, `a`, `b`, `at_word`), and optional `impacts` / `impacts_at_words`.
 - CC0 character and animation assets in `public/models/hero/` and `public/anims/UAL1_Standard.glb`.
 
 ## Exact Commands
@@ -33,7 +33,8 @@ npm run smoke
 
 4. **Render an episode**
 ```bash
-./bin/render-episode examples/sample-briefing.yaml
+./bin/render-episode examples/sample-briefing.yaml         # English
+./bin/render-episode examples/sample-briefing.pt-BR.yaml   # Portuguese
 
 ```
 

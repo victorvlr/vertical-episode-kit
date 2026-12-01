@@ -8,8 +8,7 @@ const FALLBACK_BRIEFING: Briefing = {
   id: "probe",
   title: "Probe",
   series: "Probe",
-  language: "en",
-  voice: "en-US-AndrewNeural",
+  lang: "en",
   hook: "YOU chose B.",
   caption: "#probe",
   scenes: [{ id: "s1", env: "stadium", at_word: "YOU", occurrence: 1, action: "idle" }],
@@ -18,7 +17,7 @@ const FALLBACK_BRIEFING: Briefing = {
 
 const FALLBACK_NARRACAO: Narracao = {
   engine: "edge-tts",
-  voice: "en-US-AndrewNeural",
+  voice: "en-US-GuyNeural",
   rate: "+0%",
   audio: "narracao.mp3",
   audio_wav: "narracao.wav",

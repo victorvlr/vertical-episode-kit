@@ -18,7 +18,7 @@ mkdir -p public/ep render
 npx tsx src/compile-script.ts "$BRIEFING" --out-dir public/ep
 
 EP_ID="$(node -e 'console.log(JSON.parse(require("fs").readFileSync("public/ep/briefing.json","utf8")).id)')"
-LANG="$(node -e 'console.log(JSON.parse(require("fs").readFileSync("public/ep/briefing.json","utf8")).language)')"
+LANG="$(node -e 'console.log(JSON.parse(require("fs").readFileSync("public/ep/briefing.json","utf8")).lang)')"
 VOICE="$(node -e 'console.log(JSON.parse(require("fs").readFileSync("public/ep/briefing.json","utf8")).voice)')"
 HAS_RAIN="$(node -e 'const b=JSON.parse(require("fs").readFileSync("public/ep/briefing.json","utf8")); console.log(b.scenes.some(s=>s.rain||s.env==="street") ? "1" : "0")')"
 

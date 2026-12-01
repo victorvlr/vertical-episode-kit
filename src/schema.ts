@@ -1,7 +1,10 @@
 import fs from "node:fs";
 import yaml from "js-yaml";
+import { Lang, detectLanguage, normalizeLang, defaultVoiceFor, t } from "./i18n";
 
-export type Language = "pt" | "en";
+export type { Lang };
+/** @deprecated Use Lang ("en" | "pt-BR"). Kept as an alias for older imports. */
+export type Language = Lang;
 
 export type EnvType =
   | "bedroom"
@@ -35,7 +38,7 @@ export interface Briefing {
   id: string;
   title: string;
   series: string;
-  language: Language;
+  lang: Lang;
   voice?: string;
   hook: string;
   caption: string;
@@ -61,6 +64,36 @@ function assertNonEmptyString(val: unknown, field: string): string {
   return val.trim();
 }
 
+
+function collectDetectableText(obj: Record<string, unknown>): string {
+  const parts: string[] = [];
+  for (const key of ["hook", "caption", "title", "series"] as const) {
+    if (typeof obj[key] === "string") parts.push(obj[key] as string);
+  }
+  if (Array.isArray(obj.scenes)) {
+    for (const sc of obj.scenes) {
+      if (sc && typeof sc === "object") {
+        const rec = sc as Record<string, unknown>;
+        if (typeof rec.narration === "string") parts.push(rec.narration);
+        if (typeof rec.notes === "string") parts.push(rec.notes);
+      }
+    }
+  }
+  if (obj.choice && typeof obj.choice === "object") {
+    const ch = obj.choice as Record<string, unknown>;
+    for (const key of ["question", "a", "b"] as const) {
+      if (typeof ch[key] === "string") parts.push(ch[key] as string);
+    }
+  }
+  return parts.join("\n");
+}
+
+function resolveBriefingLang(obj: Record<string, unknown>): Lang {
+  const explicit = normalizeLang(obj.lang ?? obj.language);
+  if (explicit) return explicit;
+  return detectLanguage(collectDetectableText(obj));
+}
+
 export function validateBriefing(raw: unknown): Briefing {
   if (!raw || typeof raw !== "object" || Array.isArray(raw)) {
     throw new Error("Briefing validation error: root must be a YAML/JSON object.");
@@ -75,13 +108,9 @@ export function validateBriefing(raw: unknown): Briefing {
   const title = assertNonEmptyString(obj.title, "title");
   const series = assertNonEmptyString(obj.series, "series");
 
-  const language = obj.language;
-  if (language !== "pt" && language !== "en") {
-    throw new Error(`Briefing validation error: "language" must be "pt" or "en".`);
-  }
+  const lang = resolveBriefingLang(obj);
 
-  const defaultVoice = language === "pt" ? "antonio" : "en-US-AndrewNeural";
-  const voice = typeof obj.voice === "string" && obj.voice.trim() ? obj.voice.trim() : defaultVoice;
+  const voice = typeof obj.voice === "string" && obj.voice.trim() ? obj.voice.trim() : defaultVoiceFor(lang);
 
   const hook = assertNonEmptyString(obj.hook, "hook");
   const caption = assertNonEmptyString(obj.caption, "caption");
@@ -130,9 +159,7 @@ export function validateBriefing(raw: unknown): Briefing {
     question:
       typeof ch.question === "string" && ch.question.trim()
         ? ch.question.trim()
-        : language === "pt"
-          ? "O QUE VOCÊ FARIA?"
-          : "WHAT WOULD YOU DO?",
+        : t(lang).whatWouldYouDo,
     a: assertNonEmptyString(ch.a, "choice.a"),
     b: assertNonEmptyString(ch.b, "choice.b"),
     at_word: assertNonEmptyString(ch.at_word, "choice.at_word"),
@@ -156,7 +183,7 @@ export function validateBriefing(raw: unknown): Briefing {
     id,
     title,
     series,
-    language,
+    lang,
     voice,
     hook,
     caption,

@@ -9,6 +9,7 @@ import { Personagem } from "../kit/Personagem";
 import { PostFX, Qualidade } from "../kit/PostFX";
 import { Legenda, TelaAB, Titulo } from "../kit/UI";
 import { Warmup } from "../kit/Warmup";
+import { t } from "../i18n";
 
 export type EpisodeProps = {
   briefing: Briefing;
@@ -36,19 +37,21 @@ const SceneStage: React.FC<{
       height={height}
       dpr={dpr}
       shadows="percentage"
-      camera={{ position: [0, 1.65, 3.4], fov: 42 }}
+      camera={{ position: [0.15, 1.2, 5.4], fov: 40, near: 0.05, far: 200 }}
     >
       <Warmup />
       <color attach="background" args={["#090c12"]} />
       <fog attach="fog" args={["#090c12", 7, 24]} />
 
+      {/* Full-body vertical shot: ~5 m back, look at mid-torso so face and feet stay in frame. */}
       <CameraRig
         keys={[
-          { f: 0, p: [0.25, 1.65, 3.6], l: [0, 1.35, 0] },
-          { f: Math.floor(durationInFrames * 0.5), p: [-0.2, 1.58, 2.9], l: [0, 1.38, 0], mola: true },
-          { f: durationInFrames, p: [0.1, 1.62, 2.6], l: [0, 1.4, 0] },
+          { f: 0, p: [0.2, 1.15, 5.4], l: [0, 1.05, 0] },
+          { f: Math.floor(durationInFrames * 0.5), p: [-0.28, 1.2, 5.0], l: [0, 1.08, 0], mola: true },
+          { f: durationInFrames, p: [0.18, 1.22, 4.8], l: [0, 1.1, 0] },
         ]}
-        mao={0.025}
+        fov={40}
+        mao={0.02}
         tremores={impactFrames.map((f) => ({ f, dur: 10, amp: 0.12 }))}
       />
 
@@ -139,13 +142,10 @@ export const Episode: React.FC<EpisodeProps> = ({
       <Legenda words={narracao.words} y={1250} fontSize={78} />
       <TelaAB
         startFrame={choiceStartFrame}
-        question={
-          briefing.choice.question ??
-          (briefing.language === "pt" ? "O QUE VOCÊ FARIA?" : "WHAT WOULD YOU DO?")
-        }
+        question={briefing.choice.question ?? t(briefing.lang).whatWouldYouDo}
         a={briefing.choice.a}
         b={briefing.choice.b}
-        language={briefing.language}
+        lang={briefing.lang}
       />
     </AbsoluteFill>
   );

@@ -1,10 +1,24 @@
 # Kit de renderização de episódios verticais
 
-Resumo em português de como usar. O README principal (`README.md`) está em inglês e tem o schema completo, tempos de render e créditos.
+A skill é pensada primeiro para o mercado **inglês**, mas funciona também em **português (pt-BR)**. O idioma sai do campo `lang` do briefing (ou é detectado automaticamente pelo texto). O README principal, em inglês, tem o schema completo, os tempos de render e os créditos.
 
 ## O que é
 
-Uma skill open source (licença MIT) que transforma um briefing em YAML ou JSON num vídeo vertical **1080×1920 a 30 fps**, com narração `edge-tts`, cortes amarrados às palavras, legendas, trilha sintetizada e tela final A/B.
+Uma skill open source (licença MIT) que transforma um briefing em YAML ou JSON num vídeo vertical **1080×1920 a 30 fps**, com narração `edge-tts`, cortes amarrados às palavras, legendas, trilha sintetizada, personagens 3D e tela final A/B no estilo TikTok.
+
+## Idioma
+
+| Campo | Valores | Padrão |
+|---|---|---|
+| `lang` | `en` ou `pt-BR` | `en` se omitido; se o texto estiver em português, a detecção automática escolhe `pt-BR` |
+| `language` | `en`, `pt` ou `pt-BR` | aceito como alias de `lang` |
+
+Vozes padrão (com fallback se o edge-tts falhar):
+
+* Inglês: `en-US-GuyNeural`, depois Christopher, depois Andrew
+* Português: `pt-BR-AntonioNeural`, depois Francisca
+
+Os textos da interface (incluindo “Comenta A ou B” / “Comment A or B”) ficam em `src/i18n.ts` e acompanham o `lang`.
 
 ## Instalação
 
@@ -25,11 +39,13 @@ Não use personagens ou malhas com copyright. Só esses packs CC0 e cenários fe
 ## Uso
 
 ```bash
-# sempre primeiro (testes + typecheck; still se os assets existirem)
 npm run smoke
 
-# renderiza o exemplo (o MP4 vai para render/<id>.mp4, nunca para out/, dist/ ou build/)
+# inglês (exemplo principal)
 ./bin/render-episode examples/sample-briefing.yaml
+
+# português
+./bin/render-episode examples/sample-briefing.pt-BR.yaml
 
 # stills de QA
 ./bin/stills Episode 0.4 30 300 900
@@ -38,6 +54,6 @@ npm run smoke
 ./bin/from-trend --miner manual --id trend-001 --out briefings/trend-001.yaml
 ```
 
-Em máquina só com GL por software, o render já usa `--gl=swangle` e `--concurrency=6`. Um episódio de ~80 s leva cerca de 26–30 minutos num box de 8 vCPUs.
+O MP4 vai para `render/<id>.mp4` (nunca para `out/`, `dist/` ou `build/`). Em máquina só com GL por software, o render já usa `--gl=swangle` e `--concurrency=6`. Um episódio de ~80 s leva cerca de 26–30 minutos num box de 8 vCPUs.
 
-O briefing precisa de: `id`, `title`, `series`, `language` (`pt` ou `en`), `voice`, `hook`, `caption`, `scenes` (com `env`, `at_word`, `action`) e `choice` (opções A/B e `at_word`). Veja o exemplo em `examples/sample-briefing.yaml` e o schema em `README.md`.
+O briefing precisa de: `id`, `title`, `series`, `lang` (`en` ou `pt-BR`), `hook`, `caption`, `scenes` (com `env`, `at_word`, `action`) e `choice` (opções A/B e `at_word`). A voz pode ser omitida. Veja os exemplos em `examples/` e o schema em `README.md`.

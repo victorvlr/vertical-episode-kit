@@ -22,8 +22,7 @@ export class ManualMiner implements TrendMiner {
       id: `trend-${slug}`,
       title: item.title,
       series: "YOU DECIDE — Trend Edition",
-      language: "en",
-      voice: "en-US-AndrewNeural",
+      lang: "en",
       hook: `STOP scrolling... ${item.title} just changed everything.`,
       caption: `${item.title} #youdecide #storytime`,
       scenes: [

@@ -1,6 +1,7 @@
 import fs from "node:fs";
 import path from "node:path";
 import { Briefing, loadBriefingFile } from "./schema";
+import { t } from "./i18n";
 
 export function compileNarrationScript(briefing: Briefing): string {
   const parts: string[] = [];
@@ -13,30 +14,18 @@ export function compileNarrationScript(briefing: Briefing): string {
     if (scene.narration && scene.narration.trim().length > 0) {
       parts.push(scene.narration.trim());
     } else if (scene.notes && scene.notes.trim().length > 0) {
-      const beat =
-        briefing.language === "pt"
-          ? `Na cena de ${scene.id}, ${scene.notes}.`
-          : `At the ${scene.id}, ${scene.notes}.`;
-      parts.push(beat);
+      parts.push(t(briefing.lang).atTheScene(scene.id, scene.notes));
     }
   }
 
   // 3. A/B Choice + language-matched CTA
-  if (briefing.language === "pt") {
-    parts.push(
-      `${briefing.choice.question ?? "O que você faria?"} ` +
-        `Opção A: ${briefing.choice.a}. ` +
-        `Opção B: ${briefing.choice.b}. ` +
-        `Comenta A ou B.`
-    );
-  } else {
-    parts.push(
-      `${briefing.choice.question ?? "What would you do?"} ` +
-        `Option A: ${briefing.choice.a}. ` +
-        `Option B: ${briefing.choice.b}. ` +
-        `Comment A or B.`
-    );
-  }
+  const ui = t(briefing.lang);
+  parts.push(
+    `${briefing.choice.question ?? ui.whatWouldYouDo} ` +
+      `${ui.optionA}: ${briefing.choice.a}. ` +
+      `${ui.optionB}: ${briefing.choice.b}. ` +
+      `${ui.commentCTA}.`
+  );
 
   return parts.join(" ").replace(/\s+/g, " ").trim();
 }
@@ -59,7 +48,7 @@ function main() {
   fs.writeFileSync(path.join(outDir, "briefing.json"), JSON.stringify(briefing, null, 2) + "\n", "utf-8");
 
   const wordCount = script.split(/\s+/).filter(Boolean).length;
-  console.log(`[compile-script] id=${briefing.id} lang=${briefing.language} words=${wordCount} -> ${outDir}`);
+  console.log(`[compile-script] id=${briefing.id} lang=${briefing.lang} words=${wordCount} -> ${outDir}`);
 }
 
 if (import.meta.url === `file://${process.argv[1]}`) {

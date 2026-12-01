@@ -3,6 +3,7 @@ import assert from "node:assert/strict";
 import path from "node:path";
 import { loadBriefingFile, validateBriefing } from "../src/schema";
 import { compileNarrationScript } from "../src/compile-script";
+import { detectLanguage, normalizeLang, I18N, defaultVoiceFor } from "../src/i18n";
 import { momento, Narracao } from "../src/kit/narracao";
 import "../src/plugins/manual";
 import "../src/plugins/stub-tiktok";
@@ -16,7 +17,7 @@ test("validateBriefing rejects missing required fields and invalid env", () => {
         id: "ep1",
         title: "T",
         series: "S",
-        language: "en",
+        lang: "en",
         hook: "H",
         caption: "C",
         scenes: [{ id: "s1", env: "spaceship", at_word: "H", action: "idle" }],
@@ -26,9 +27,11 @@ test("validateBriefing rejects missing required fields and invalid env", () => {
   );
 });
 
-test("sample-briefing.yaml validates and compiles hook + CTA", () => {
+test("sample-briefing.yaml validates and compiles English hook + CTA", () => {
   const briefing = loadBriefingFile(path.resolve("examples/sample-briefing.yaml"));
   assert.equal(briefing.id, "lucas-ep1-signal");
+  assert.equal(briefing.lang, "en");
+  assert.equal(briefing.voice, defaultVoiceFor("en"));
   assert.ok(briefing.scenes.length >= 3);
 
   const script = compileNarrationScript(briefing);
@@ -36,6 +39,96 @@ test("sample-briefing.yaml validates and compiles hook + CTA", () => {
   assert.match(script, /Option A:/);
   assert.match(script, /Option B:/);
   assert.match(script, /Comment A or B\.$/);
+});
+
+test("sample-briefing.pt-BR.yaml validates and compiles Portuguese CTA", () => {
+  const briefing = loadBriefingFile(path.resolve("examples/sample-briefing.pt-BR.yaml"));
+  assert.equal(briefing.id, "lucas-ep1-apagao");
+  assert.equal(briefing.lang, "pt-BR");
+  assert.equal(briefing.voice, defaultVoiceFor("pt-BR"));
+
+  const script = compileNarrationScript(briefing);
+  assert.ok(script.startsWith(briefing.hook));
+  assert.match(script, /Opção A:/);
+  assert.match(script, /Opção B:/);
+  assert.match(script, /Comenta A ou B\.$/);
+});
+
+test("normalizeLang accepts en, pt-BR, and aliases; rejects unknown values", () => {
+  assert.equal(normalizeLang("en"), "en");
+  assert.equal(normalizeLang("en-US"), "en");
+  assert.equal(normalizeLang("pt-BR"), "pt-BR");
+  assert.equal(normalizeLang("pt"), "pt-BR");
+  assert.equal(normalizeLang("Portuguese"), "pt-BR");
+  assert.equal(normalizeLang(""), null);
+  assert.equal(normalizeLang(undefined), null);
+  assert.throws(() => normalizeLang("es"), /must be "en" or "pt-BR"/);
+});
+
+test("detectLanguage prefers Portuguese markers and defaults to English", () => {
+  assert.equal(
+    detectLanguage("VOCÊS ESCOLHERAM B e as luzes do estádio apagaram antes da cobrança. O que você faria?"),
+    "pt-BR"
+  );
+  assert.equal(
+    detectLanguage("YOU CHOSE B and the stadium lights died before the kick. What would you do?"),
+    "en"
+  );
+  assert.equal(detectLanguage(""), "en");
+  assert.equal(detectLanguage("12345"), "en");
+});
+
+test("validateBriefing reads lang, falls back to language, then auto-detects", () => {
+  const base = {
+    id: "ep1",
+    title: "T",
+    series: "S",
+    hook: "YOU CHOSE B and the stadium went dark.",
+    caption: "A story #youdecide",
+    scenes: [
+      {
+        id: "s1",
+        env: "stadium",
+        at_word: "YOU",
+        action: "idle",
+        narration: "The crowd went silent before the kick.",
+      },
+    ],
+    choice: { a: "Shoot", b: "Wait", at_word: "Option" },
+  };
+
+  assert.equal(validateBriefing({ ...base, lang: "pt-BR" }).lang, "pt-BR");
+  assert.equal(validateBriefing({ ...base, language: "pt" }).lang, "pt-BR");
+  assert.equal(validateBriefing({ ...base }).lang, "en");
+  assert.equal(
+    validateBriefing({
+      ...base,
+      hook: "VOCÊS escolheram B e as luzes apagaram.",
+      caption: "Comenta a opção",
+      scenes: [
+        {
+          id: "s1",
+          env: "stadium",
+          at_word: "VOCÊS",
+          action: "idle",
+          narration: "A torcida inteira ficou em silêncio antes da cobrança.",
+        },
+      ],
+    }).lang,
+    "pt-BR"
+  );
+});
+
+test("i18n table has matching keys and the expected CTAs", () => {
+  assert.equal(I18N.en.commentCTA, "Comment A or B");
+  assert.equal(I18N["pt-BR"].commentCTA, "Comenta A ou B");
+  assert.equal(I18N.en.whatWouldYouDo, "WHAT WOULD YOU DO?");
+  assert.equal(I18N["pt-BR"].whatWouldYouDo, "O QUE VOCÊ FARIA?");
+  assert.equal(I18N.en.optionA, "Option A");
+  assert.equal(I18N["pt-BR"].optionA, "Opção A");
+  assert.deepEqual(Object.keys(I18N.en).sort(), Object.keys(I18N["pt-BR"]).sort());
+  assert.equal(defaultVoiceFor("en"), "en-US-GuyNeural");
+  assert.equal(defaultVoiceFor("pt-BR"), "pt-BR-AntonioNeural");
 });
 
 test("momento() resolves accent-insensitive words and throws on missing word", () => {
@@ -62,12 +155,13 @@ test("momento() resolves accent-insensitive words and throws on missing word", (
   assert.throws(() => momento(narr, "gol", 1), /not found in narracao\.json/);
 });
 
-test("manual miner harvests trends.json and builds a valid briefing", async () => {
+test("manual miner harvests trends.json and builds a valid English briefing", async () => {
   const miner = getMiner("manual");
   const items = await miner.harvest({ limit: 1 });
   assert.equal(items.length, 1);
   const briefing = await miner.toBriefing(items[0]!);
   assert.equal(briefing.id, "trend-trend-001");
+  assert.equal(briefing.lang, "en");
   assert.ok(briefing.scenes.length >= 2);
 });
 
@@ -75,4 +169,3 @@ test("stub-tiktok miner throws clear not-implemented error without fixture", asy
   const miner = getMiner("stub-tiktok");
   await assert.rejects(() => miner.harvest(), /not implemented/);
 });
-

@@ -1,0 +1,51 @@
+id: lucas-ep1-apagao
+title: "EP. 1 — O Pênalti no Apagão"
+series: "VOCÊ DECIDE — Lucas, 17"
+lang: pt-BR
+hook: "VOCÊS ESCOLHERAM B... e as luzes do estádio apagaram dois segundos antes da cobrança."
+caption: "EP. 1 — O Pênalti no Apagão. Você bateria no escuro? #vocedecide #futebol #historia"
+scenes:
+  - id: estadio
+    env: stadium
+    at_word: "VOCÊS"
+    occurrence: 1
+    action: idle
+    power: 1
+    notes: "refletores, torcida, marca do pênalti"
+    narration: >
+      Quarenta mil pessoas gritando o nome do Lucas na chuva. Ele tinha dezessete anos,
+      vestia uma camisa emprestada e estava a doze metros do gol mais importante da vida.
+      O olheiro na primeira fileira segurava um contrato de cinquenta mil reais.
+      Então o transformador atrás da arquibancada sul explodiu num clarão.
+  - id: tunel
+    env: hallway
+    at_word: "transformador"
+    occurrence: 1
+    action: walk
+    notes: "túnel piscando, técnico gritando"
+    narration: >
+      Cinco minutos depois, no túnel piscando embaixo da arquibancada, o técnico
+      segurou o ombro dele e sussurrou que a energia ficaria fora por dez minutos.
+      O árbitro já perguntava se o Lucas queria adiar a cobrança para amanhã
+      ou terminar agora, só com as luzes do gerador de emergência.
+  - id: rua
+    env: street
+    at_word: "gerador"
+    occurrence: 1
+    action: jog
+    rain: true
+    notes: "rua molhada na frente do estádio"
+    narration: >
+      Fora do portão de ferro, a chuva batia no asfalto sob um único poste amarelo.
+      Lucas sabia que o olheiro tinha voo à meia-noite. Se o jogo passasse para amanhã,
+      aquele contrato ia sumir para sempre. Mas se ele errasse no meio-escuro,
+      o bairro inteiro ia lembrar só do erro.
+choice:
+  question: "O QUE O LUCAS FAZ?"
+  a: "Bater o pênalti com as luzes de emergência"
+  b: "Esperar até amanhã e arriscar perder o olheiro"
+  at_word: "Opção"
+impacts: []
+impacts_at_words:
+  - "explodiu"
+  - "sumir"

@@ -2,6 +2,30 @@
 
 A self-contained, MIT-licensed pipeline that turns a YAML or JSON story briefing into a vertical **1080×1920 @ 30 fps** 3D episode MP4 with auto-fitted `edge-tts` narration, word-locked scene cuts, lip sync, procedural score, and TikTok-safe captions and A/B end cards.
 
+
+## Languages (English first, Portuguese too)
+
+The skill is built for the **English** market first, and also works in **Brazilian Portuguese**. Pick the language in the briefing (or let the compiler detect it from the script text):
+
+| Field | Values | Default |
+|---|---|---|
+| `lang` | `en` or `pt-BR` | `en` if omitted (also auto-detected from hook, narration, and caption) |
+| `language` | `en`, `pt`, or `pt-BR` | accepted as an alias of `lang` |
+
+Default voices, with automatic fallback if edge-tts returns no audio or no word timings:
+
+* English: `en-US-GuyNeural`, then `en-US-ChristopherNeural`, then `en-US-AndrewNeural`
+* Portuguese: `pt-BR-AntonioNeural`, then `pt-BR-FranciscaNeural`
+
+UI strings (A/B card CTA, option labels, default question) live in `src/i18n.ts` and follow `lang`. Caption timing uses edge-tts `WordBoundary` events in both languages.
+
+Examples:
+
+```bash
+./bin/render-episode examples/sample-briefing.yaml        # English
+./bin/render-episode examples/sample-briefing.pt-BR.yaml  # Portuguese
+```
+
 ## Prerequisites
 
 - **Node.js**: `^20.19.0 || ^22.13.0 || >=24`
@@ -40,10 +64,11 @@ npm run smoke
 
 ```
 
-Render the included original sample episode:
+Render a sample episode (English is the default example; a Portuguese briefing is included too):
 
 ```bash
-./bin/render-episode examples/sample-briefing.yaml
+./bin/render-episode examples/sample-briefing.yaml         # English
+./bin/render-episode examples/sample-briefing.pt-BR.yaml   # Portuguese (pt-BR)
 
 ```
 
@@ -81,8 +106,7 @@ ffmpeg -i render/lucas-ep1-signal.mp4 -vf "blackdetect=d=0.3:pix_th=0.05" -an -f
 id: lucas-ep1-signal
 title: "EP. 1 — The Signal"
 series: "YOU DECIDE — Lucas, 17"
-language: en          # pt | en
-voice: en-US-AndrewNeural # antonio | francisca | full edge-tts name
+lang: en              # en | pt-BR  (or omit to auto-detect; `language` is also accepted)
 hook: "YOU CHOSE B... and the stadium lights died."
 caption: "Episode 1 #youdecide"
 scenes:
