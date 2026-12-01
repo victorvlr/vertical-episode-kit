@@ -26,6 +26,28 @@ Examples:
 ./bin/render-episode examples/sample-briefing.pt-BR.yaml  # Portuguese
 ```
 
+
+## Style: 2D for sports, 3D for horror
+
+Football, sports, and other high-movement niches render as **2D** cartoon animation (articulated vector characters, no Three.js). **3D** is reserved for horror and similar atmospheric stories.
+
+Set `style` on the briefing, or leave it as `auto` (the default):
+
+| `style` | What happens |
+|---|---|
+| `auto` (default) | Picks from `niche` plus keywords in the title, hook, caption, and scenes. Horror / terror / mystery / creepy → `3d`. Football / soccer / futebol / sports / action, and everything else → `2d`. |
+| `2d` or `3d` | Forces that renderer. |
+
+The 2D football look is original (teal / mustard kit, no real clubs, crests, or players). Captions, the A/B card, i18n, narration, and music are the same in both renderers.
+
+Examples:
+
+```bash
+./bin/render-episode examples/sample-briefing.yaml         # English football → 2D (auto)
+./bin/render-episode examples/sample-briefing.pt-BR.yaml   # Portuguese football → 2D (auto)
+./bin/render-episode examples/sample-horror.yaml           # horror → 3D (auto)
+```
+
 ## Prerequisites
 
 - **Node.js**: `^20.19.0 || ^22.13.0 || >=24`
@@ -107,6 +129,8 @@ id: lucas-ep1-signal
 title: "EP. 1 — The Signal"
 series: "YOU DECIDE — Lucas, 17"
 lang: en              # en | pt-BR  (or omit to auto-detect; `language` is also accepted)
+style: auto           # 2d | 3d | auto  (auto: horror→3d, sports/everything else→2d)
+niche: sports         # optional hint for auto (e.g. horror, sports)
 hook: "YOU CHOSE B... and the stadium lights died."
 caption: "Episode 1 #youdecide"
 scenes:

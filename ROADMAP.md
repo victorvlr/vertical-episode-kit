@@ -1,6 +1,6 @@
 # Roadmap
 
-English stays the primary market; Portuguese stays a first-class second language. Each item below is sized as a later, standalone commit so the skill can be seen evolving over time. Do not batch these into one giant change.
+English stays the primary market; Portuguese stays a first-class second language. Football and other high-movement niches use the 2D renderer; horror and similar atmospheres stay 3D. Each item below is sized as a later, standalone commit so the skill can be seen evolving over time. Do not batch these into one giant change.
 
 1. **More scene environments** — Add 3–4 procedural envs (classroom, hospital corridor, beach at night, locker room) selectable from `scenes[].env`, with a still for each.
 2. **Richer character performance** — Wire more Universal Animation Library clips (sit, talk, torch, hit-react, celebrate) and allow a per-beat `action` sequence instead of one clip per scene.
@@ -14,3 +14,8 @@ English stays the primary market; Portuguese stays a first-class second language
 10. **Studio preview recipe** — A documented `npm run studio` walkthrough plus a `--preview` still grid (hook, midpoint, A/B card) for faster review before a full render.
 11. **Briefing linter** — A `./bin/lint-briefing` command that checks word-count vs. 70–90 s, missing `at_word`s, unsafe-area collisions, and duplicate scene ids.
 12. **End-card vote sticker** — Optional on-screen “last episode: A 12 × B 31” badge when the briefing includes prior vote counts, matching the Editor series format.
+
+13. **Richer 2D sports directing** — Word-locked kick/run-up cuts, replay zooms, and a second 2D rival/GK on the pitch, still with the original kit (no real clubs).
+14. **2D caption wrapping** — Better line breaks for long Portuguese words on the A/B and hook captions.
+15. **3D character lighting** — A readable key/fill on horror close-ups so faces are not under-lit.
+

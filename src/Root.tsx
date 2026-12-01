@@ -9,6 +9,7 @@ const FALLBACK_BRIEFING: Briefing = {
   title: "Probe",
   series: "Probe",
   lang: "en",
+  style: "auto",
   hook: "YOU chose B.",
   caption: "#probe",
   scenes: [{ id: "s1", env: "stadium", at_word: "YOU", occurrence: 1, action: "idle" }],

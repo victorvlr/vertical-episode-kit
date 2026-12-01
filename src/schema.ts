@@ -1,6 +1,9 @@
 import fs from "node:fs";
 import yaml from "js-yaml";
 import { Lang, detectLanguage, normalizeLang, defaultVoiceFor, t } from "./i18n";
+import { StyleChoice, normalizeStyle } from "./style";
+
+export type { StyleChoice, RenderStyle } from "./style";
 
 export type { Lang };
 /** @deprecated Use Lang ("en" | "pt-BR"). Kept as an alias for older imports. */
@@ -42,6 +45,8 @@ export interface Briefing {
   voice?: string;
   hook: string;
   caption: string;
+  style: StyleChoice;
+  niche?: string;
   scenes: SceneBriefing[];
   choice: ChoiceBriefing;
   impacts?: number[];
@@ -67,7 +72,7 @@ function assertNonEmptyString(val: unknown, field: string): string {
 
 function collectDetectableText(obj: Record<string, unknown>): string {
   const parts: string[] = [];
-  for (const key of ["hook", "caption", "title", "series"] as const) {
+  for (const key of ["hook", "caption", "title", "series", "niche"] as const) {
     if (typeof obj[key] === "string") parts.push(obj[key] as string);
   }
   if (Array.isArray(obj.scenes)) {
@@ -109,6 +114,8 @@ export function validateBriefing(raw: unknown): Briefing {
   const series = assertNonEmptyString(obj.series, "series");
 
   const lang = resolveBriefingLang(obj);
+  const style = normalizeStyle(obj.style) ?? "auto";
+  const niche = typeof obj.niche === "string" && obj.niche.trim() ? obj.niche.trim() : undefined;
 
   const voice = typeof obj.voice === "string" && obj.voice.trim() ? obj.voice.trim() : defaultVoiceFor(lang);
 
@@ -187,6 +194,8 @@ export function validateBriefing(raw: unknown): Briefing {
     voice,
     hook,
     caption,
+    style,
+    niche,
     scenes,
     choice,
     impacts,

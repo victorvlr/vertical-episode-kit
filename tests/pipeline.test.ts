@@ -2,6 +2,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import path from "node:path";
 import { loadBriefingFile, validateBriefing } from "../src/schema";
+import { resolveStyle, detectStyleFromText, normalizeStyle } from "../src/style";
 import { compileNarrationScript } from "../src/compile-script";
 import { detectLanguage, normalizeLang, I18N, defaultVoiceFor } from "../src/i18n";
 import { momento, Narracao } from "../src/kit/narracao";
@@ -168,4 +169,34 @@ test("manual miner harvests trends.json and builds a valid English briefing", as
 test("stub-tiktok miner throws clear not-implemented error without fixture", async () => {
   const miner = getMiner("stub-tiktok");
   await assert.rejects(() => miner.harvest(), /not implemented/);
+});
+
+test("normalizeStyle accepts 2d, 3d, auto and rejects junk", () => {
+  assert.equal(normalizeStyle("2d"), "2d");
+  assert.equal(normalizeStyle("3D"), "3d");
+  assert.equal(normalizeStyle("auto"), "auto");
+  assert.equal(normalizeStyle(""), null);
+  assert.throws(() => normalizeStyle("cartoon"), /must be "2d"/);
+});
+
+test("auto style picks 3d for horror niches and 2d for sports and everything else", () => {
+  assert.equal(detectStyleFromText("a quiet evening", "horror"), "3d");
+  assert.equal(detectStyleFromText("In this town the porch is haunted and creepy."), "3d");
+  assert.equal(detectStyleFromText("Maya hears a ghost in the hallway", "mystery"), "3d");
+  assert.equal(detectStyleFromText("YOU CHOSE B and the stadium lights died before the kick.", "sports"), "2d");
+  assert.equal(detectStyleFromText("O pênalti no estádio. Comenta A ou B. #futebol"), "2d");
+  assert.equal(detectStyleFromText("a cooking tutorial with no extra tags"), "2d");
+});
+
+test("football samples resolve to 2d and the horror sample resolves to 3d", () => {
+  const en = loadBriefingFile(path.resolve("examples/sample-briefing.yaml"));
+  const pt = loadBriefingFile(path.resolve("examples/sample-briefing.pt-BR.yaml"));
+  const horror = loadBriefingFile(path.resolve("examples/sample-horror.yaml"));
+  assert.equal(en.style, "auto");
+  assert.equal(pt.style, "auto");
+  assert.equal(resolveStyle(en), "2d");
+  assert.equal(resolveStyle(pt), "2d");
+  assert.equal(resolveStyle(horror), "3d");
+  assert.equal(resolveStyle({ ...en, style: "3d" }), "3d");
+  assert.equal(resolveStyle({ ...horror, style: "2d" }), "2d");
 });

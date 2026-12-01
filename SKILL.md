@@ -4,7 +4,7 @@
 Use this skill when generating a 1080×1920, 30 fps TikTok-style vertical 3D story episode from a YAML or JSON briefing, or when converting a trend item into a briefing and rendering it locally.
 
 ## Inputs
-- A briefing file (`.yaml` or `.json`) matching `src/schema.ts`: `id`, `title`, `series`, `lang` (`en` | `pt-BR`, default `en`, auto-detected if omitted; `language` is an alias), optional `voice`, `hook`, `caption`, `scenes[]` (`id`, `env`, `at_word`, `occurrence`, `action`, `notes`), `choice` (`question`, `a`, `b`, `at_word`), and optional `impacts` / `impacts_at_words`.
+- A briefing file (`.yaml` or `.json`) matching `src/schema.ts`: `id`, `title`, `series`, `style` (`2d` | `3d` | `auto`, default `auto`: horror/terror/mystery/creepy → 3D; football/sports/action and everything else → 2D), optional `niche`, `lang` (`en` | `pt-BR`, default `en`, auto-detected if omitted; `language` is an alias), optional `voice`, `hook`, `caption`, `scenes[]` (`id`, `env`, `at_word`, `occurrence`, `action`, `notes`), `choice` (`question`, `a`, `b`, `at_word`), and optional `impacts` / `impacts_at_words`.
 - CC0 character and animation assets in `public/models/hero/` and `public/anims/UAL1_Standard.glb`.
 
 ## Exact Commands
@@ -34,7 +34,8 @@ npm run smoke
 4. **Render an episode**
 ```bash
 ./bin/render-episode examples/sample-briefing.yaml         # English
-./bin/render-episode examples/sample-briefing.pt-BR.yaml   # Portuguese
+./bin/render-episode examples/sample-briefing.pt-BR.yaml   # Portuguese football → 2D
+./bin/render-episode examples/sample-horror.yaml            # horror → 3D
 
 ```
 
@@ -59,6 +60,7 @@ ffmpeg -i render/<id>.mp4 -vf "blackdetect=d=0.3:pix_th=0.05" -an -f null -
 
 * **Output directory**: Always render MP4s into `render/`. Never write to `out/`, `dist/`, or `build/`.
 * **Software GL**: Always pass `--gl=swangle` and `--concurrency=6` on software-only machines (`--gl=angle` fails there).
+* **Renderer**: Football/sports/high-movement → 2D (original vector characters, no real players or club crests). Horror and similar atmospheres → 3D. Respect an explicit `style` when set.
 * **CC0 only**: Only use Quaternius CC0 base characters/animations and procedural Three.js primitives. Never add copyrighted characters, non-CC0 assets, or stock audio/video.
 * **Word-locked cuts**: Bind all scene cuts, impacts, and the A/B card to real timestamps via `momento(narr, word, occurrence)`. Never hard-code guessed seconds.
 * **Captions & TikTok Safe Area**: Keep all vital UI out of the top `150px` and bottom `250px`. Render captions in ~3-word blocks (breaking on >0.35 s pauses or punctuation), uppercase, `#FFE600` active word, heavy black stroke, ~78 px font, default `y=1250`.

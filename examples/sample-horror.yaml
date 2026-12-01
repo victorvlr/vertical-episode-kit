@@ -1,0 +1,39 @@
+id: town-rule-01
+title: "EP. 1 — The Porch Light"
+series: "IN THIS TOWN — Maya, 16"
+lang: en
+style: auto
+niche: horror
+hook: "In this town, nobody leaves the porch light on after midnight."
+caption: "A horror story. Would you open the door? #horror #mystery #inthis town"
+scenes:
+  - id: bedroom
+    env: bedroom
+    at_word: "In"
+    occurrence: 1
+    action: idle
+    notes: "dark bedroom, phone buzzing"
+    narration: >
+      Maya was sixteen and still awake when the porch light clicked off by itself.
+      The house went quiet. Even the fridge stopped humming. Then someone knocked,
+      three times, slow, like they already knew she was listening.
+  - id: hallway
+    env: hallway
+    at_word: "knocked"
+    occurrence: 1
+    action: walk
+    power: 0.4
+    notes: "flickering hall, front door"
+    narration: >
+      She walked the hall barefoot. The photo frames were all turned around.
+      Under the door there was a shadow that did not match any person she knew.
+      Her mother whispered from the kitchen: do not open it, not even if it says my name.
+choice:
+  question: "WHAT DOES MAYA DO?"
+  a: "Open the door and face whatever is there"
+  b: "Keep the chain on and wait until dawn"
+  at_word: "Option"
+impacts: []
+impacts_at_words:
+  - "knocked"
+  - "shadow"

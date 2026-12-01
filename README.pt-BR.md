@@ -20,6 +20,15 @@ Vozes padrão (com fallback se o edge-tts falhar):
 
 Os textos da interface (incluindo “Comenta A ou B” / “Comment A or B”) ficam em `src/i18n.ts` e acompanham o `lang`.
 
+
+## Estilo: 2D no esporte, 3D no terror
+
+Vídeos de futebol, esporte e muita movimentação saem em **2D** (personagens vetoriais articulados, sem Three.js). O **3D** fica reservado para terror e nichos parecidos, de atmosfera.
+
+O campo `style` pode ser `2d`, `3d` ou `auto` (padrão). No automático, a skill lê o `niche` e o texto do briefing: horror / terror / mistério / creepy → 3D; futebol / sports / action e todo o resto → 2D. Os exemplos de futebol (`examples/sample-briefing.yaml` e `sample-briefing.pt-BR.yaml`) caem em 2D; `examples/sample-horror.yaml` cai em 3D. Dá para forçar o renderer com `style: 2d` ou `style: 3d`.
+
+O uniforme 2D é original (verde-água e mostarda), sem times, escudos ou jogadores reais. Legenda, tela A/B, idioma, narração e trilha são os mesmos nos dois renderers.
+
 ## Instalação
 
 ```bash
